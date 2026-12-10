@@ -1,5 +1,5 @@
 /* BeyondSight service worker - cache-first pe static, retea pe pagini */
-var CACHE = "beyondsight-v1";
+var CACHE = "beyondsight-v2";
 
 self.addEventListener("install", function (e) {
   self.skipWaiting();

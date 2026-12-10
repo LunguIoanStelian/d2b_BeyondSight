@@ -40,7 +40,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.4.4-home"
+VERSION = "0.5.0"
 
 
 def db():

@@ -4,11 +4,14 @@
 <div class="login-wrap">
   <div class="login-card">
     <img src="/icons/icon-192.png" alt="logo" class="login-logo">
-    <h1><strong>BeyondSight</strong></h1>
-    <p class="muted">Monitorizare în apartament pentru părinții de 70+
-      care stau
-      singuri: prezență, respirație, <strong>puls fără smartwatch</strong> —
-      fără cameră, fără nimic de purtat.</p>
+    <h1>BeyondSight</h1>
+    <p class="muted">Pentru familiile cu părinți de 70+ care stau singuri:
+      vezi pe telefon că sunt bine, primești alertă doar când contează.</p>
+    <div class="login-points">
+      <span class="badge badge-ok">fără cameră</span>
+      <span class="badge badge-ok">nimic de purtat</span>
+      <span class="badge">respirație · mișcare · căderi</span>
+    </div>
 
     {% if error %}
     <div class="alert alert-error">{{ error }}</div>
@@ -29,7 +32,8 @@
     </form>
 
     <p class="muted small">Conturile le creează administratorul (familia).
-      Pe Android: meniul <strong>⋮ → Adăugați la ecranul principal</strong>.</p>
+      Pe Android: meniul <strong>⋮ → Adăugați la ecranul
+      principal</strong>.</p>
   </div>
 </div>
 {% endblock %}

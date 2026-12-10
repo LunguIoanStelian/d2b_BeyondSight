@@ -2,50 +2,52 @@
 <html lang="ro">
 <head>
   <script>
-    // tema aplicata INAINTE de randare (fara flash intunecat/luminos)
+    // tema aplicata INAINTE de randare (fara flash). Implicit: luminoasa,
+    // ca ecranele din pitch deck; intunecata doar daca o cere sistemul.
     (function () {
       try {
         var t = localStorage.getItem("bs-theme");
         if (!t) {
-          t = window.matchMedia("(prefers-color-scheme: light)").matches
-            ? "light" : "dark";
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark" : "light";
         }
         document.documentElement.dataset.theme = t;
-      } catch (e) { document.documentElement.dataset.theme = "dark"; }
+      } catch (e) { document.documentElement.dataset.theme = "light"; }
     })();
   </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1,
     viewport-fit=cover">
-  <meta name="theme-color" content="#0B1220">
+  <meta name="theme-color" content="#F4F1EC">
   <title>{% block title %}BeyondSight{% endblock %}</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/static/css/style.css?v=0.3.0">
+  <link rel="stylesheet" href="/static/css/style.css?v=0.5.0">
   {% block head %}{% endblock %}
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/">
-      <img src="/icons/icon-192.png" alt="logo" class="brand-logo">
+      <img src="/icons/icon-192.png" alt="" class="brand-logo">
       <span class="brand-name"><strong>BeyondSight</strong></span>
     </a>
-    <button class="btn btn-ghost theme-btn" id="theme-toggle"
-      type="button" title="Schimbă tema: luminoasă / întunecată"
-      aria-label="Schimbă tema">🌙</button>
     {% if user %}
-    <nav class="nav">
-      <a href="/" class="nav-link">Hartă</a>
+    <nav class="nav" aria-label="principal">
+      <a href="/" class="nav-link">Acum</a>
       {% if user.role == 'admin' %}
-      <a href="/users" class="nav-link">Utilizatori</a>
+      <a href="/users" class="nav-link">Familie</a>
       {% endif %}
-      <a href="/profile" class="nav-link">{{ user.email }}</a>
+      <a href="/profile" class="nav-link">Setări</a>
       <span class="badge badge-{{ user.role }}">{{ user.role }}</span>
-      <form method="POST" action="/logout" class="inline-form">
-        <button class="btn btn-ghost" type="submit">Ieșire</button>
-      </form>
     </nav>
+    {% endif %}
+    <button class="btn btn-ghost theme-btn" id="theme-toggle"
+      type="button" aria-label="Schimbă tema">☀️</button>
+    {% if user %}
+    <form method="POST" action="/logout" class="inline-form">
+      <button class="btn btn-ghost btn-sm" type="submit">Ieșire</button>
+    </form>
     {% endif %}
   </header>
 
@@ -54,9 +56,61 @@
   </main>
 
   <footer class="footer">
-    BeyondSight · v{{ version }} · apartament, puls
-    fără smartwatch · date demonstrative
+    BeyondSight · Team 06 · v{{ version }} · fără cameră video, nimic de
+    purtat · date demonstrative.<br>
+    Detectarea căderilor e în testare. BeyondSight nu e un dispozitiv
+    medical. Dacă nu răspunde, sunați la 112.
   </footer>
+
+  {% if user %}
+  <nav class="tabbar" aria-label="navigare rapidă">
+    <a href="/#sec-acum" data-tab="acum"><span class="ico">🏠</span>Acum</a>
+    <a href="/#sec-istoric" data-tab="istoric"><span class="ico">🕘</span>
+      Istoric</a>
+    <a href="/#sec-locatie" data-tab="casa"><span class="ico">📍</span>
+      Casa</a>
+    <a href="/profile" data-tab="setari"><span class="ico">⚙️</span>
+      Setări</a>
+  </nav>
+  {% endif %}
+  <script>
+    // tema + tab activ: pe TOATE paginile (nu depinde de app.js)
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById("theme-toggle");
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function apply() {
+        var dark = root.dataset.theme === "dark";
+        btn.textContent = dark ? "🌙" : "☀️";
+        btn.title = dark ? "Tema întunecată (apasă pentru luminoasă)"
+          : "Tema luminoasă (apasă pentru întunecată)";
+        if (meta) meta.content = dark ? "#10292F" : "#F4F1EC";
+      }
+      if (btn) {
+        apply();
+        btn.addEventListener("click", function () {
+          root.dataset.theme = root.dataset.theme === "dark"
+            ? "light" : "dark";
+          try { localStorage.setItem("bs-theme", root.dataset.theme); }
+          catch (e) { /* mod privat */ }
+          apply();
+        });
+      }
+      var tab = location.pathname === "/profile" ? "setari"
+        : ({ "#sec-istoric": "istoric", "#sec-locatie": "casa" })
+          [location.hash] || (location.pathname === "/" ? "acum" : "");
+      function mark(t) {
+        document.querySelectorAll(".tabbar a").forEach(function (a) {
+          a.classList.toggle("is-active", a.dataset.tab === t);
+        });
+      }
+      mark(tab);
+      document.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest(".tabbar a");
+        if (a) mark(a.dataset.tab);
+      });
+    })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

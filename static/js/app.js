@@ -97,18 +97,16 @@
     var el;
     if ((el = $("status-ioana"))) {
       el.textContent = io.inside
-        ? (io.s === "lucrează de acasă (1 zi/săptămână)"
-          ? "detectată — lucrează de acasă"
-          : "detectată în apartament")
-        : "nu e detectată — " + io.s;
+        ? (io.s.indexOf("lucrează de acasă") === 0 ? "lucrează de acasă"
+          : io.s === "somn" ? "doarme" : "acasă")
+        : (io.s.indexOf("serviciu") > -1 ? "la serviciu" : "pe drum");
       el.className = "badge " + (io.inside ? "badge-ok" : "badge-warn");
     }
     if ((el = $("status-ioana2"))) {
       el.textContent = io.inside
-        ? (io.s === "lucrează de acasă (1 zi/săptămână)"
-          ? "detectată — lucrează de acasă"
-          : "detectată în apartament")
-        : "nu e detectată — " + io.s;
+        ? (io.s.indexOf("lucrează de acasă") === 0
+          ? "acasă, lucrează de acasă" : io.s === "somn" ? "doarme" : "acasă")
+        : "plecată · " + io.s.replace(/\s*\(.*\)$/, "");
     }
     if ((el = $("status-ana"))) {
       if (!an.inside) {
@@ -193,9 +191,20 @@
       var y = h - 4 - ((Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * (h - 8);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = "#22d3ee";
+    ctx.strokeStyle = getComputedStyle(document.documentElement)
+      .getPropertyValue("--accent-2").trim() || "#2e7f86";
     ctx.lineWidth = 2;
     ctx.stroke();
+  }
+
+  function seedBpm() {
+    var t = Date.now();
+    for (var i = 40; i > 0; i--) {
+      bpmAna.push(59 + Math.round(Math.sin((t - i * 2500) / 19000) * 3)
+        + Math.round((Math.random() - 0.5) * 2));
+      bpmIoana.push(66 + Math.round(Math.sin((t - i * 2500) / 15000) * 5)
+        + Math.round((Math.random() - 0.5) * 4));
+    }
   }
 
   function tickBpm() {
@@ -213,16 +222,17 @@
         va = 78 + Math.round(Math.random() * 15);
         var rs = $("br-ana");
         if (rs) rs.textContent = String(18 + Math.round(Math.random() * 4));
-        if (na) na.textContent = "📺 se uită la știri/drame — puls"
-          + " crescut (tensiune, demo)";
+        if (na) na.textContent = "📺 se uită la știri — puls ușor crescut";
       } else {
         va = 59 + Math.round(Math.sin(Date.now() / 19000) * 3)
           + Math.round((Math.random() - 0.5) * 2);
         var ra = $("br-ana");
         if (ra) ra.textContent = String(13 + Math.round(Math.random() * 3));
-        if (na) na.textContent = "citire calmă din cameră (demo)";
+        if (na) na.textContent = "citire calmă, în repaus";
       }
       ea.textContent = String(va);
+      var tb = $("tile-br"), brs = $("br-ana");
+      if (tb && brs) tb.textContent = brs.textContent;
       bpmAna.push(va);
       if (bpmAna.length > 40) bpmAna.shift();
       pushDraw(bpmAna, $("bpm-spark-ana"), 50, 95);
@@ -230,8 +240,7 @@
       ea.textContent = "—";
       var ra2 = $("br-ana");
       if (ra2) ra2.textContent = "—";
-      if (na) na.textContent = "a ieșit 30 de minute — nu e în raza"
-        + " camerei (demo)";
+      if (na) na.textContent = "a ieșit la plimbare — în afara razei";
     }
 
     // Ioana (40 ani): 64-78; cand e la serviciu/somn = ultima citire etichetata
@@ -247,7 +256,7 @@
         if (nb) {
           nb.textContent = (io.s === "somn")
             ? "doarme — citire continuă din dormitor"
-            : "citire demonstrativă din cameră (demo)";
+            : "citire în repaus";
         }
         bpmIoana.push(vi);
         if (bpmIoana.length > 40) bpmIoana.shift();
@@ -257,8 +266,7 @@
         var rb2 = $("br-ioana");
         if (rb2) rb2.textContent = "—";
         if (nb) {
-          nb.textContent = "nu e în raza camerei — senzorii apartamentului"
-            + " nu o detectează acum (program: " + io.s + ")";
+          nb.textContent = "nu e în apartament acum";
         }
       }
     }
@@ -325,29 +333,29 @@
     function chip(color, text) {
       return L.divIcon({
         className: "",
-        html: "<div style='background:" + color + ";color:#04102a;"
-          + "font-weight:700;font-size:11px;padding:3px 8px;"
-          + "border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.5);"
-          + "white-space:nowrap'>" + text + "</div>",
-        iconSize: [210, 22],
-        iconAnchor: [105, 11]
+        html: "<div style='display:inline-block;transform:translate(-50%,-50%);"
+          + "background:" + color + ";color:#fff;font-weight:700;"
+          + "font-size:12px;padding:4px 10px;border-radius:999px;"
+          + "box-shadow:0 3px 10px rgba(0,0,0,.25);white-space:nowrap'>"
+          + text + "</div>",
+        iconSize: null
       });
     }
 
     // BLOCUL (apartament)
-    markers.home = L.marker(HOME, { icon: chip("#34d399", "🏢 " + HOUSE_LABEL) })
+    markers.home = L.marker(HOME, { icon: chip("#1b5c6e", "🏢 " + HOUSE_LABEL) })
       .addTo(map)
       .bindPopup("<b>" + HOUSE_LABEL + "</b><br>Aleea Rășinari nr. 4,"
-        + " Cluj-Napoca<br>3 senzori conectați (demo)");
+        + " Cluj-Napoca<br>4 senzori conectați (demo)");
 
     // RAZA DE DETECTIE: cercul apartamentului - senzorii "vad" DOAR
     // in interior (cainele nu urmareste oameni in afara blocului)
     L.circle(HOME, {
       radius: DETECT_RADIUS_M,
-      color: "#4f8cff",
+      color: "#2e7f86",
       weight: 2,
       dashArray: "6 7",
-      fillColor: "#4f8cff",
+      fillColor: "#2e7f86",
       fillOpacity: 0.10
     }).addTo(map).bindPopup(
       "<b>Raza de detecție</b><br>circa " + DETECT_RADIUS_M
@@ -359,11 +367,11 @@
     // markerele persoanelor = DOAR inauntru razei; daca au iesit,
     // markerul dispare de pe harta (senzorii nu le vad in afara)
     markers.ana = L.marker(posInApartment(0.00003),
-      { icon: chip("#4f8cff", "Ana") })
+      { icon: chip("#2e7f86", "Ana") })
       .bindPopup("<b>Ana</b> — pensionară<br>"
         + anaState(hourFloat()).s);
     markers.ioana = L.marker(posInApartment(),
-      { icon: chip("#a78bfa", "Ioana") })
+      { icon: chip("#8a6fb0", "Ioana") })
       .bindPopup("<b>Ioana</b> — 40 ani<br>"
         + ioanaState(hourFloat()).s);
 
@@ -428,40 +436,127 @@
     });
   }
 
-  /* -------- tema luminoasa / intunecata -------- */
-  function initTheme() {
-    var btn = $("theme-toggle");
-    if (!btn) return;
-    function apply() {
-      var t = document.documentElement.dataset.theme || "dark";
-      // iconita = tema CURENTA; titlul spune unde comuti
-      btn.textContent = t === "dark" ? "🌙" : "☀️";
-      btn.title = t === "dark"
-        ? "Tema întunecată (apasă pentru luminoasă)"
-        : "Tema luminoasă (apasă pentru întunecată)";
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.content = t === "dark" ? "#0B1220" : "#F4F7FC";
+  /* -------- ACUM: hero "Ana e acasa" + activitate (pitch slide 4) ------- */
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function roomAt(h) {
+    if (h >= 22.5 || h < 7) return "Dormitor";
+    if ((h >= 7 && h < 9) || (h >= 12.5 && h < 13) || (h >= 18 && h < 19)) {
+      return "Bucătărie";
     }
-    apply();
-    btn.addEventListener("click", function () {
-      var t = document.documentElement.dataset.theme === "light"
-        ? "dark" : "light";
-      document.documentElement.dataset.theme = t;
-      try { localStorage.setItem("bs-theme", t); } catch (e) { /* mod privat */ }
-      apply();
+    return "Living";
+  }
+
+  function refreshHero() {
+    var t = $("hero-title");
+    if (!t) return;
+    var h = hourFloat();
+    var an = anaState(h);
+    var chip = $("hero-chip"), sub = $("hero-sub");
+    var mins = 1 + Math.floor(Math.random() * 5);
+    if (!an.inside) {
+      t.textContent = "Ana e la plimbare";
+      chip.className = "chip chip-warn";
+      chip.textContent = "↗ A ieșit din casă";
+      sub.textContent = "A ieșit la 10:30 · revine de obicei în ~30 min";
+    } else if (an.s === "somn") {
+      t.textContent = "Ana doarme";
+      chip.className = "chip chip-ok";
+      chip.textContent = "✓ Somn liniștit";
+      sub.textContent = "Respirație regulată · Dormitor";
+    } else {
+      t.textContent = "Ana e acasă";
+      chip.className = "chip chip-ok";
+      chip.textContent = "✓ Totul pare în regulă";
+      sub.textContent = "Ultima mișcare acum " + mins + " min · "
+        + roomAt(h);
+    }
+    // ora trezirii: estimata, stabila pe zi (07:00-07:19)
+    var w = $("tile-wake");
+    if (w) w.textContent = "07:" + pad(new Date().getDate() % 20);
+    drawActivity(h);
+  }
+
+  // bare pe sferturi de ora, de la 06:00 pana acum (max 48 bare)
+  function drawActivity(h) {
+    var box = $("activity");
+    if (!box) return;
+    var start = 6, step = 0.25, bars = [];
+    var end = h < start ? start + step : h;
+    var n = Math.min(48, Math.ceil((end - start) / step));
+    var from = end - n * step;
+    for (var i = 0; i < n; i++) {
+      var hh = from + i * step;
+      var st = anaState(hh);
+      var v = !st.inside ? 0.04 : st.s === "somn" ? rnd(0.04, 0.12)
+        : st.stress ? rnd(0.35, 0.6) : rnd(0.3, 0.95);
+      bars.push({ v: v, stress: st.stress });
+    }
+    box.innerHTML = "";
+    bars.forEach(function (b, i) {
+      var s = document.createElement("span");
+      s.style.height = Math.round(b.v * 100) + "%";
+      if (i === bars.length - 1) s.className = "is-now";
+      box.appendChild(s);
+    });
+    var note = $("activity-note");
+    if (note) note.textContent = h < 6 ? "Noaptea · liniște"
+      : "Activitate azi · ca de obicei";
+  }
+
+  /* -------- alerta de cadere (demo, pitch slide 4) -------- */
+  function initAlert() {
+    var sheet = $("alert-sheet"), open = $("alert-demo");
+    if (!sheet || !open) return;
+    var last = null;
+    function show() {
+      var d = new Date(Date.now() - 60000);
+      var b = new Date(d.getTime() - 3 * 60000);
+      $("alert-desc").textContent = pad(d.getHours()) + ":"
+        + pad(d.getMinutes()) + " · Mișcare bruscă, apoi nicio mișcare"
+        + " timp de 45 de secunde.";
+      $("alert-before").textContent = roomAt(hourFloat()).toLowerCase()
+        + ", " + pad(b.getHours()) + ":" + pad(b.getMinutes());
+      last = document.activeElement;
+      sheet.hidden = false;
+      var first = sheet.querySelector("a,button");
+      if (first) first.focus();
+    }
+    function hide(msg) {
+      sheet.hidden = true;
+      if (msg) {
+        var ev = $("event-title");
+        if (ev) {
+          var n = new Date();
+          ev.textContent = pad(n.getHours()) + ":" + pad(n.getMinutes())
+            + " · Alertă demo închisă";
+          ev.nextElementSibling.textContent = msg.replace(/\s+/g, " ");
+        }
+      }
+      if (last) last.focus();
+    }
+    open.addEventListener("click", show);
+    sheet.addEventListener("click", function (e) {
+      if (e.target === sheet) hide();
+      var c = e.target.closest && e.target.closest("[data-close]");
+      if (c) hide(c.getAttribute("data-close"));
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !sheet.hidden) hide();
     });
   }
 
   /* -------- boot -------- */
   document.addEventListener("DOMContentLoaded", function () {
-    initTheme();
+    refreshHero();
+    initAlert();
     initGeo();
     initMap();
     refreshStatus();
     refreshPoints();
+    seedBpm();
     tickBpm();
     setInterval(tickBpm, 2500);
-    setInterval(refreshStatus, 30000);
+    setInterval(function () { refreshStatus(); refreshHero(); }, 30000);
     setInterval(refreshPoints, 60000);
   });
 })();
