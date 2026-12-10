@@ -22,12 +22,16 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "app.db"))
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@demo.ro")
+# SEED_*_EMAIL (env NOI, create prin API) = emailurile reale, care
+# supravietuiesc redeploy-urilor; fallback la ADMIN_EMAIL / MVP_USER_EMAIL
+ADMIN_EMAIL = (os.environ.get("SEED_ADMIN_EMAIL")
+               or os.environ.get("ADMIN_EMAIL", "admin@demo.ro"))
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "ChangeMe123!")
 # Seed configurabil (env NOI, create prin API): supravietuiesc redeploy-urilor
 # chiar daca randul vechi ADMIN_PASSWORD nu poate fi updatat (fara rută PATCH).
 SEED_ADMIN_PASSWORD = os.environ.get("MVP_ADMIN_PASSWORD") or ADMIN_PASSWORD
-SEED_USER_EMAIL = (os.environ.get("MVP_USER_EMAIL") or "").strip().lower()
+SEED_USER_EMAIL = ((os.environ.get("SEED_USER_EMAIL")
+                    or os.environ.get("MVP_USER_EMAIL")) or "").strip().lower()
 SEED_USER_PASSWORD = os.environ.get("MVP_USER_PASSWORD") or ""
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
 
