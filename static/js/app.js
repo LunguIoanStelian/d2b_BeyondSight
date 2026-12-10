@@ -56,11 +56,11 @@
   }
 
   /* -------- Ana: pensionara - plimbari scurte, aproape de bloc ------- */
-  // Ana se uita la stiri/drame la ore fixe -> TENSIUNE, pulsul CRESTE
+  // Ana se uita seara la televizor la ore fixe -> pulsul CRESTE
   function anaStress(h) {
     return (h >= 7.75 && h < 8.25)    // stirile de dimineata
       || (h >= 13 && h < 14)          // jurnalul de amiaza
-      || (h >= 19 && h < 22);         // stirile + dramele de seara
+      || (h >= 19 && h < 22);         // programul de seara
   }
 
   // Ana = pensionara: APARTAMENT MIC + se misca PUTIN.
@@ -75,7 +75,7 @@
         inside: false, stress: false };
     }
     if (anaStress(h)) {
-      return { s: "se uită la știri/drame (tensiune)", inside: true,
+      return { s: "se uită la știrile de seară", inside: true,
         stress: true };
     }
     return { s: "acasă", inside: true, stress: false };
@@ -113,7 +113,7 @@
         el.textContent = "nu e detectată — " + an.s;
         el.className = "badge badge-warn";
       } else if (an.stress) {
-        el.textContent = "detectată — se uită la știri (tensiune)";
+        el.textContent = "detectată — se uită la știrile de seară";
         el.className = "badge badge-warn";
       } else {
         el.textContent = "detectată în apartament";
@@ -218,7 +218,7 @@
     if (an.inside) {
       var va;
       if (an.stress) {
-        // STIRI/DRAME: pulsul CRESTE (tensiune) - 78..93 bpm
+        // seara la televizor: pulsul CRESTE - 78..93 bpm
         va = 78 + Math.round(Math.random() * 15);
         var rs = $("br-ana");
         if (rs) rs.textContent = String(18 + Math.round(Math.random() * 4));

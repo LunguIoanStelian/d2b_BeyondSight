@@ -172,7 +172,7 @@
       </thead>
       <tbody id="pulse-body">
         {% for h in pulse_hist %}
-        {% set stress = h.ana_state and 'tensiune' in h.ana_state %}
+        {% set stress = h.ana_bpm and h.ana_bpm >= 78 %}
         <tr class="{{ 'is-stress-row' if stress else '' }}">
           <td class="mono">{{ h.local }}</td>
           <td class="mono">{{ h.ana_bpm if h.ana_bpm else '—' }}</td>
@@ -278,5 +278,5 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js?v=0.5.0" defer></script>
+<script src="/static/js/app.js?v=0.5.1" defer></script>
 {% endblock %}

@@ -44,7 +44,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 
 
 def db():
@@ -95,8 +95,8 @@ def init_db():
                     return ("plimbare scurtă (în afara razei)", None)
                 if (7.75 <= h < 8.25) or (13 <= h < 14) \
                         or (19 <= h < 22):
-                    # stiri/drame -> TENSIUNE (pulsul creste)
-                    return ("știri/drame (tensiune)",
+                    # seara, la televizor: pulsul urca (78-93)
+                    return ("știrile de seară",
                             random.randint(78, 93))
                 return ("acasă", random.randint(59, 66))
 
