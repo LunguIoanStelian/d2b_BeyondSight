@@ -28,7 +28,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.3.0-home"
+VERSION = "0.3.1-home"
 
 
 def db():
@@ -301,6 +301,24 @@ def api_user_delete(uid):
         conn.execute("DELETE FROM users WHERE id=?", (uid,))
         conn.execute("DELETE FROM gps_points WHERE user_id=?", (uid,))
     return jsonify(ok=True)
+
+
+@app.route("/api/users/<int:uid>/password", methods=["POST"])
+@admin_required
+def api_user_reset_password(uid):
+    data = request.get_json(silent=True) or {}
+    new = data.get("new_password") or ""
+    if len(new) < 8:
+        return jsonify(ok=False,
+                       error="Parola trebuie sa aiba minim 8 caractere."), 400
+    with db() as conn:
+        row = conn.execute("SELECT id FROM users WHERE id=?",
+                           (uid,)).fetchone()
+        if not row:
+            return jsonify(ok=False, error="User inexistent."), 404
+        conn.execute("UPDATE users SET password_hash=? WHERE id=?",
+                     (generate_password_hash(new), uid))
+    return jsonify(ok=True, user_id=uid)
 
 
 @app.route("/api/gps", methods=["GET", "POST"])

@@ -35,6 +35,28 @@
     });
   }
 
+  document.querySelectorAll("[data-reset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var id = btn.getAttribute("data-reset");
+      var pw = window.prompt("Parola nouă (minim 8 caractere):", "");
+      if (!pw) return;
+      fetch("/api/users/" + id + "/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ new_password: pw })
+      }).then(function (r) {
+        return r.json().then(function (d) {
+          if (d.ok) {
+            window.alert("Parolă resetată cu succes.");
+          } else {
+            showErr(d.error || "Eroare la resetare.");
+          }
+        });
+      }).catch(function () { showErr("Eroare de rețea."); });
+    });
+  });
+
   document.querySelectorAll("[data-del]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var id = btn.getAttribute("data-del");
