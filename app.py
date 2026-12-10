@@ -4,9 +4,10 @@ Ruleaza local: python3 app.py (port 5000).
 In docker: gunicorn -w 2 -b 0.0.0.0:5000 app:app
 """
 import os
+import random
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import (Flask, abort, flash, jsonify, redirect, render_template,
                    request, session, url_for)
@@ -33,7 +34,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.3.7-home"
+VERSION = "0.4.1-home"
 
 
 def db():
@@ -66,16 +67,28 @@ def init_db():
             );
             """
         )
-        # 2 puncte demo (marcate 'demo-seed' in tabel) ca istoricul
-        # sa nu para mort in prima zi - sursa evidenta in UI
+        # Istoric check-in DEMO: in jurul blocului Aleea Rasinari 4,
+        # Cluj (46.7613443, 23.6152365 = 'apartaments' in OSM).
+        # FARA seed de random -> fiecare pornire/ redeploy produce date
+        # DIFERITE (jitter + timestamp-uri raspandite in ultimele 12h).
         if conn.execute("SELECT COUNT(*) AS n FROM gps_points"
                         ).fetchone()["n"] == 0:
-            now0 = datetime.now(timezone.utc).isoformat()
+            home = (46.7613443, 23.6152365)
+            devices = ["Ana - telefon (demo)", "Ioana - telefon (demo)",
+                       "Ana - telefon (demo)", "Ioana - telefon (demo)",
+                       "Ana - telefon (demo)", "Ioana - telefon (demo)"]
+            rows = []
+            for i, dev in enumerate(devices):
+                lat = home[0] + random.uniform(-0.0006, 0.0006)
+                lng = home[1] + random.uniform(-0.0006, 0.0006)
+                acc = round(random.uniform(6.0, 24.0), 1)
+                hours_ago = random.uniform(0.5, 12.0)
+                when = (datetime.now(timezone.utc)
+                        - timedelta(hours=hours_ago)).isoformat()
+                rows.append((lat, lng, acc, dev, when))
             conn.executemany(
                 "INSERT INTO gps_points (user_id, lat, lng, accuracy,"
-                " device, created_at) VALUES (1,?,?,?,'demo-seed',?)",
-                [(44.4268, 26.1025, 8.0, now0),
-                 (44.4310, 26.1080, 11.0, now0)])
+                " device, created_at) VALUES (1,?,?,?,?,?)", rows)
         row = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()
         if row["n"] == 0:
             now = datetime.now(timezone.utc).isoformat()
@@ -170,7 +183,7 @@ def index():
         pts = conn.execute(
             "SELECT g.*, u.email FROM gps_points g "
             "LEFT JOIN users u ON u.id=g.user_id "
-            "ORDER BY g.id DESC LIMIT 20").fetchall()
+            "ORDER BY g.created_at DESC LIMIT 20").fetchall()
         n_pts = conn.execute("SELECT COUNT(*) AS n FROM "
                              "gps_points").fetchone()["n"]
     return render_template("dashboard.html", user=user, n_users=n_users,
@@ -370,7 +383,7 @@ def api_gps():
         rows = conn.execute(
             "SELECT g.*, u.email FROM gps_points g "
             "LEFT JOIN users u ON u.id=g.user_id "
-            "ORDER BY g.id DESC LIMIT 100").fetchall()
+            "ORDER BY g.created_at DESC LIMIT 100").fetchall()
     return jsonify(ok=True, points=[dict(r) for r in rows])
 
 

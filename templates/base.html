@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="ro">
 <head>
+  <script>
+    // tema aplicata INAINTE de randare (fara flash intunecat/luminos)
+    (function () {
+      try {
+        var t = localStorage.getItem("bs-theme");
+        if (!t) {
+          t = window.matchMedia("(prefers-color-scheme: light)").matches
+            ? "light" : "dark";
+        }
+        document.documentElement.dataset.theme = t;
+      } catch (e) { document.documentElement.dataset.theme = "dark"; }
+    })();
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1,
     viewport-fit=cover">
@@ -9,7 +22,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/static/css/style.css?v=0.2.0">
+  <link rel="stylesheet" href="/static/css/style.css?v=0.3.0">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -18,6 +31,9 @@
       <img src="/icons/icon-192.png" alt="logo" class="brand-logo">
       <span class="brand-name"><strong>BeyondSight</strong></span>
     </a>
+    <button class="btn btn-ghost theme-btn" id="theme-toggle"
+      type="button" title="Schimbă tema: luminoasă / întunecată"
+      aria-label="Schimbă tema">🌙</button>
     {% if user %}
     <nav class="nav">
       <a href="/" class="nav-link">Hartă</a>

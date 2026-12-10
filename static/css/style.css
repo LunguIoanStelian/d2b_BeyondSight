@@ -16,6 +16,68 @@
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
+/* ---------- TEMA LUMINOASA (placuta, optiune) ---------- */
+:root[data-theme="light"] {
+  --bg: #f4f7fc;
+  --bg-2: #eef3fa;
+  --panel: #ffffff;
+  --panel-2: #f8fafd;
+  --line: rgba(15, 23, 42, 0.10);
+  --text: #16233c;
+  --muted: #5c6b87;
+  --accent: #2f6fe4;
+  --accent-2: #0ea5c6;
+  --ok: #0f9d6e;
+  --danger: #dc4b4b;
+  --warn: #b67a05;
+  --shadow: 0 10px 30px rgba(23, 35, 60, 0.10);
+}
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(1200px 500px at 80% -10%, rgba(47, 111, 228, 0.10),
+      transparent 60%),
+    radial-gradient(900px 400px at -10% 30%, rgba(14, 165, 198, 0.08),
+      transparent 55%),
+    var(--bg);
+}
+/* harta: in tema luminoasa tile-urile Esri raman naturale (fara invertire) */
+:root[data-theme="light"] .dark-map { filter: none; }
+
+/* ---------- intuitivitate: navigare pe sectiuni ---------- */
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 76px; }
+.secnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.secnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.secnav a:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+/* microcopy sub titluri: spune ce e si ce apesi */
+.card-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* buton tema luminoasa / intunecata */
+.theme-btn { font-size: 16px; line-height: 1; }
+
 * { box-sizing: border-box; }
 
 html, body {
@@ -57,8 +119,9 @@ a:hover { text-decoration: underline; }
   justify-content: space-between;
   gap: 12px;
   padding: 12px 20px;
-  background: linear-gradient(180deg, rgba(18, 28, 51, 0.96),
-    rgba(11, 18, 32, 0.92));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%,
+    transparent), color-mix(in srgb, var(--panel) 88%, transparent));
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(10px);
 }
@@ -312,11 +375,42 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
   top: 10px;
   right: 10px;
   z-index: 500;
-  background: rgba(11, 18, 32, 0.85);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
   border: 1px solid rgba(52, 211, 153, 0.5);
   color: #34d399;
 }
 .map-holder { position: relative; }
+
+/* randuri persoane (puls Ana/Ioana) */
+.person-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.person-row:last-of-type { border-bottom: 0; }
+.person-id { display: flex; align-items: center; gap: 10px; }
+.person-id div { display: flex; flex-direction: column; }
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #04102a;
+  background: linear-gradient(135deg, #4f8cff, #22d3ee);
+}
+.avatar-2 { background: linear-gradient(135deg, #a78bfa, #f472b6); }
+.badge-warn {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
 
 /* cei 3 pasi: Cum functioneaza */
 .steps {
@@ -353,14 +447,14 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
 
 /* leaflet dark-ish tweak */
 .leaflet-control-attribution {
-  background: rgba(11, 18, 32, 0.8) !important;
-  color: #8ea0bf !important;
+  background: color-mix(in srgb, var(--panel) 92%, transparent) !important;
+  color: var(--muted) !important;
 }
 .leaflet-control-attribution a { color: #4f8cff !important; }
 .leaflet-bar a {
-  background: rgba(18, 28, 51, 0.95) !important;
-  color: #e6edf7 !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background: color-mix(in srgb, var(--panel) 95%, transparent) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
 }
 .leaflet-popup-content-wrapper {
   background: var(--panel);

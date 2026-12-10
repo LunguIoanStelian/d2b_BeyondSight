@@ -8,11 +8,23 @@
 {% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Acasă, în timp real</h1>
-  <p class="muted">Tabloul familiei pentru părinții de 70+ care stau singuri:
-    prezență, respirație în repaus și <strong>puls fără smartwatch</strong> —
-    fără cameră, fără nimic de purtat.</p>
+  <h1>Apartamentul, în timp real</h1>
+  <p class="muted">Aleea Rășinari nr. 4, Cluj-Napoca — două persoane:
+    <strong>Ana</strong> (pensionară) și <strong>Ioana</strong> (40 ani,
+    serviciu 09:00–17:00). Puls din cameră, <strong>fără smartwatch</strong>
+    — fără cameră, fără nimic de purtat.</p>
+  <p class="muted small" id="now-line">Se calculează programul după ora
+    locală…</p>
 </div>
+
+<nav class="secnav" aria-label="secțiuni pagină">
+  <a href="#sec-puls">💓 Puls</a>
+  <a href="#sec-checkin">🏠 Cine e acasă</a>
+  <a href="#sec-program">⏰ Program</a>
+  <a href="#sec-locatie">📍 Locație</a>
+  <a href="#sec-istoric">📜 Istoric</a>
+  <a href="#sec-cum">🎯 Cum funcționează</a>
+</nav>
 
 <div class="kpi-row">
   <div class="kpi"><span class="kpi-num" id="kpi-users">{{ n_users }}</span>
@@ -27,57 +39,139 @@
 </div>
 
 <div class="grid-2">
-  <section class="card">
+  <section class="card" id="sec-puls">
     <div class="card-head">
-      <h2><span class="pulse-dot"></span> Puls fără smartwatch</h2>
-      <span class="badge badge-ok">senzor conectat</span>
+      <h2>💓 Puls fără smartwatch</h2>
+      <span class="badge badge-ok">senzori conectați</span>
     </div>
-    <div class="bpm-wrap">
-      <span class="bpm-num" id="bpm-value">72</span>
-      <span class="bpm-unit">bpm</span>
-      <canvas id="bpm-spark" width="190" height="54"
-        aria-label="tendință puls"></canvas>
+    <p class="card-sub">Pulsul fiecăruia, citit din cameră —
+      <strong>fără ceas, fără brățară</strong>. Numerele se mișcă ușor,
+      ca la o persoană reală.</p>
+
+    <div class="person-row">
+      <div class="person-id">
+        <span class="avatar" aria-hidden="true">A</span>
+        <div>
+          <strong>Ana</strong>
+          <span class="muted small">pensionară · acasă</span>
+        </div>
+      </div>
+      <div class="bpm-wrap">
+        <span class="bpm-num" id="bpm-ana">63</span>
+        <span class="bpm-unit">bpm</span>
+        <canvas id="bpm-spark-ana" width="150" height="46"
+          aria-label="tendinta puls Ana"></canvas>
+      </div>
+      <span class="muted small">respirație
+        <span id="br-ana">14</span>/min</span>
     </div>
-    <p class="muted small">respirație în repaus: <span id="br-value">16</span>
-     /min · <em>citire demonstrativă (demo)</em> — aparatul citește pulsul
-      din cameră, fără nimic de purtat la mână.</p>
+
+    <div class="person-row">
+      <div class="person-id">
+        <span class="avatar avatar-2" aria-hidden="true">I</span>
+        <div>
+          <strong>Ioana</strong>
+          <span class="muted small">40 ani ·
+            <span id="status-ioana">la serviciu</span></span>
+        </div>
+      </div>
+      <div class="bpm-wrap">
+        <span class="bpm-num" id="bpm-ioana">71</span>
+        <span class="bpm-unit">bpm</span>
+        <canvas id="bpm-spark-ioana" width="150" height="46"
+          aria-label="tendinta puls Ioana"></canvas>
+      </div>
+      <span class="muted small">respirație
+        <span id="br-ioana">16</span>/min</span>
+    </div>
+    <p class="muted small" id="bpm-ioana-state">citire demonstrativă din
+      cameră (demo)</p>
+
+    <p class="muted small" id="bpm-ioana-note">Citiri demonstrative
+      (demo) — aparatul citește pulsul din cameră, fără nimic de purtat.
+      Când o persoană nu e acasă, scrie ultima citire dinainte de plecare.</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec-checkin">
     <div class="card-head">
-      <h2><span class="pulse-dot"></span> Check-in: Elena e acasă</h2>
-      <span class="badge badge-ok" id="home-badge">acasă</span>
+      <h2>🏠 Check-in: cine e acasă</h2>
+      <span class="badge badge-ok">3/3 senzori</span>
     </div>
+    <p class="card-sub">Starea de acum a fiecărei persoane, calculată
+      după ora reală. Verde = totul în regulă.</p>
     <ul class="status-list">
-      <li><span class="dot dot-ok"></span> Prezență detectată în sufragerie
-        <span class="muted small">ultima mișcare: acum 3 min</span></li>
-      <li><span class="dot dot-ok"></span> Respirație în repaus: normală
-        <span class="muted small">16/min</span></li>
-      <li><span class="dot dot-ok"></span> Senzorii apartamentului: 3/3
-        conectați</li>
-      <li><span class="dot dot-ok"></span> Nicio alertă — „Elena e acasă”
+      <li><span class="dot dot-ok"></span> <strong>Ana</strong> —
+        <span id="status-ana">acasă</span>
+        <span class="muted small">prezență în sufragerie, respirație
+          normală</span></li>
+      <li><span class="dot dot-ok"></span> <strong>Ioana</strong> —
+        <span class="status-ioana-inline" id="status-ioana2"></span>
+        <span class="muted small">program: pleacă de acasă ~07:45
+          (drum ~1h), la serviciu 09:00–17:00, acasă ~18:00, culcă
+          22:00</span></li>
+      <li><span class="dot dot-ok"></span> Senzorii apartamentului:
+        3/3 conectați</li>
+      <li><span class="dot dot-ok"></span> Nicio alertă
         <span class="muted small">verificat acum 2 min</span></li>
     </ul>
     <p class="muted small">Alerta vine <strong>doar când contează</strong>:
-      posibilă cădere sau semn lipsă → sunați pe Elena, vecina sau 112, din
+      posibilă cădere sau semn lipsă → sunați pe Ana, vecina sau 112, din
       alertă.</p>
   </section>
 </div>
 
-<section class="card">
+<section class="card" id="sec-program">
   <div class="card-head">
-    <h2><span class="pulse-dot"></span> Locația familiei</h2>
+    <h2>⏰ Programul zilei</h2>
+    <span class="muted small">după ora locală</span>
+  </div>
+  <p class="card-sub">O zi obișnuită din apartament — linia marcată se
+    aplică chiar acum, după ceas.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ora</th><th>Ana (pensionară)</th>
+        <th>Ioana (40 ani)</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">07:00–07:45</td>
+          <td>Se trezește, mic dejun</td>
+          <td>Se trezeste devreme, pleaca de acasă ~07:45</td></tr>
+        <tr><td class="mono">09:00–10:00</td>
+          <td>Acasă / piața de aproape</td>
+          <td><strong>La serviciu</strong></td></tr>
+        <tr><td class="mono">10:00–11:30</td>
+          <td>Plimbare în zonă</td>
+          <td><strong>La serviciu</strong></td></tr>
+        <tr><td class="mono">11:30–16:30</td>
+          <td>Acasă, odihnă</td>
+          <td><strong>La serviciu</strong></td></tr>
+        <tr><td class="mono">16:30–18:00</td>
+          <td>Plimbare în zonă</td>
+          <td>Pleacă la 17:00 de la serviciu, acasă ~18:00
+            (ajunge mai târziu)</td></tr>
+        <tr><td class="mono">22:00</td>
+          <td>Culcă ~22:30</td>
+          <td><strong>Culcă ~22:00</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" id="sec-locatie">
+  <div class="card-head">
+    <h2>📍 Locația</h2>
     <div class="actions">
       <span class="badge" id="geo-badge">localizare: în așteptare</span>
-      <button class="btn btn-primary" id="gps-btn">Activați
-        localizarea</button>
-      <button class="btn btn-ghost" id="install-btn2" hidden>Instalați
-        aplicația</button>
+      <button class="btn btn-primary" id="gps-btn">📍 Activați
+        localizarea (GPS)</button>
+      <button class="btn btn-ghost" id="install-btn2" hidden>📲 Instalați
+        aplicația pe telefon</button>
     </div>
   </div>
+  <p class="card-sub">Apasă butonul albastru ca să permiți locația
+    telefonului/laptopului (check-in GPS).</p>
   <div class="map-holder">
     <span class="badge map-live"><span class="pulse-dot"></span>LIVE</span>
-    <div id="map" role="application" aria-label="harta locația familiei">
+    <div id="map" role="application" aria-label="harta locația apartament">
     </div>
   </div>
   <p class="muted small" id="geo-status">Permisiunea de geolocalizare nu a
@@ -85,10 +179,11 @@
     telefon).</p>
 </section>
 
-<section class="card">
+<section class="card" id="sec-istoric">
   <div class="card-head">
-    <h2>Istoric check-in GPS</h2>
-    <span class="muted small">ultimele 20</span>
+    <h2>📜 Istoric check-in GPS</h2>
+    <span class="muted small">ultimele 20 · date demo, generate diferit la
+      fiecare pornire</span>
   </div>
   <div class="table-wrap">
     <table>
@@ -118,8 +213,8 @@
   </div>
 </section>
 
-<section class="card">
-  <h2>Cum funcționează</h2>
+<section class="card" id="sec-cum">
+  <h2>🎯 Cum funcționează</h2>
   <div class="steps">
     <div class="step">
       <span class="step-num">1</span>
@@ -130,13 +225,13 @@
     <div class="step">
       <span class="step-num">2</span>
       <h3>Verificare</h3>
-      <p class="muted">„Elena e acasă": mișcare astăzi, respirație în repaus,
+      <p class="muted">Cine e acasă: mișcare astăzi, respirație în repaus,
         puls din cameră, toți senzorii conectați.</p>
     </div>
     <div class="step">
       <span class="step-num">3</span>
       <h3>Acțiune</h3>
-      <p class="muted">După o posibilă cădere: sunați-o pe Elena, vecina sau
+      <p class="muted">După o posibilă cădere: sunați-o pe Ana, vecina sau
         112, direct din alertă.</p>
     </div>
   </div>
@@ -146,5 +241,5 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js?v=0.3.5" defer></script>
+<script src="/static/js/app.js?v=0.4.1" defer></script>
 {% endblock %}
