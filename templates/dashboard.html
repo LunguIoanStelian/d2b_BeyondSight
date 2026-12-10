@@ -16,12 +16,12 @@
 
 <div class="kpi-row">
   <div class="kpi"><span class="kpi-num" id="kpi-users">{{ n_users }}</span>
-    <span class="kpi-label">Membru{{ "" if n_users == 1 else "i" }}
+    <span class="kpi-label">Conturi
       familie</span></div>
   <div class="kpi"><span class="kpi-num" id="kpi-points">{{ n_points }}</span>
     <span class="kpi-label">Check-in GPS</span></div>
   <div class="kpi"><span class="kpi-num">3</span>
-    <span class="kpi-label">Senzori casă</span></div>
+    <span class="kpi-label">Senzori<br>apartament</span></div>
   <div class="kpi"><span class="kpi-num kpi-live">LIVE</span>
     <span class="kpi-label">Monitorizare</span></div>
 </div>
@@ -53,7 +53,7 @@
         <span class="muted small">ultima mișcare: acum 3 min</span></li>
       <li><span class="dot dot-ok"></span> Respirație în repaus: normală
         <span class="muted small">16/min</span></li>
-      <li><span class="dot dot-ok"></span> Toți senzorii casei: 3/3
+      <li><span class="dot dot-ok"></span> Senzorii apartamentului: 3/3
         conectați</li>
       <li><span class="dot dot-ok"></span> Nicio alertă — „Elena e acasă”
         <span class="muted small">verificat acum 2 min</span></li>
@@ -68,7 +68,7 @@
   <div class="card-head">
     <h2><span class="pulse-dot"></span> Locația familiei</h2>
     <div class="actions">
-      <span class="badge" id="geo-badge">localizare: cerută</span>
+      <span class="badge" id="geo-badge">localizare: în așteptare</span>
       <button class="btn btn-primary" id="gps-btn">Activați
         localizarea</button>
       <button class="btn btn-ghost" id="install-btn2" hidden>Instalați
@@ -146,5 +146,5 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js?v=0.3.2" defer></script>
+<script src="/static/js/app.js?v=0.3.5" defer></script>
 {% endblock %}

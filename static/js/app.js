@@ -7,7 +7,7 @@
     { id: "Andrei", label: "Andrei (la muncă) — demo" },
     { id: "Ana", label: "Vecina Ana — demo" }
   ];
-  var HOME_LABEL = "Casa — Elena e acasă";
+  var HOME_LABEL = "Apartament — Elena e acasă";
   var DEMO_CENTER = [44.4268, 26.1025]; // Bucuresti, fallback
   var map = null;
   var demoMarkers = {};
@@ -27,14 +27,14 @@
       + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
       attribution: "Tiles &copy; Esri, HERE, Garmin, FAO, NOAA, USGS, "
         + "OpenStreetMap contributors",
-      maxZoom: 19,
+      maxZoom: 20,
       className: "dark-map"
     }).addTo(map);
 
     DEMO_DEVICES.forEach(function (d, i) {
       // baze fixe, COMPACTE langa casa (zoom mare pe casa)
-      var pos = [DEMO_CENTER[0] + (i - 1) * 0.0015,
-        DEMO_CENTER[1] + ((i % 2) * 2 - 1) * 0.0012];
+      var pos = [DEMO_CENTER[0] + (i - 1) * 0.0004,
+        DEMO_CENTER[1] + ((i % 2) * 2 - 1) * 0.00035];
       var icon = L.divIcon({
         className: "",
         html: "<div style='background:linear-gradient(90deg,#4f8cff,"
@@ -59,9 +59,9 @@
       html: "<div style='background:#34d399;color:#04102a;font-weight:700;"
         + "font-size:11px;padding:3px 8px;border-radius:999px;"
         + "box-shadow:0 3px 10px rgba(0,0,0,.5);white-space:nowrap'>"
-        + "Casa · Elena</div>",
-      iconSize: [80, 22],
-      iconAnchor: [40, 11]
+        + "🏢 Apartament · Elena</div>",
+      iconSize: [132, 22],
+      iconAnchor: [66, 11]
     });
     var homeMarker = L.marker(DEMO_CENTER, { icon: homeIcon }).addTo(map)
       .bindPopup("<b>" + HOME_LABEL + "</b><br>prezență detectată —"
@@ -70,7 +70,9 @@
     var group = L.featureGroup([homeMarker].concat(
       Object.keys(demoMarkers).map(function (k) { return demoMarkers[k]; })
     ));
-    map.fitBounds(group.getBounds().pad(0.3), { maxZoom: 17 });
+    map.fitBounds(group.getBounds().pad(0.25), { maxZoom: 19 });
+    // adancime minima garantata (cerere: APARTAMENT, nu strada mare)
+    if (map.getZoom() < 18) map.setZoom(18);
     setTimeout(function () { map.invalidateSize(); }, 200);
   }
 
@@ -87,8 +89,8 @@
       if (!m) return;
       var cur = m.getLatLng();
       var nxt = [
-        cur.lat + (Math.random() - 0.5) * 0.0004,
-        cur.lng + (Math.random() - 0.5) * 0.0004
+        cur.lat + (Math.random() - 0.5) * 0.0002,
+        cur.lng + (Math.random() - 0.5) * 0.0002
       ];
       m.setLatLng(nxt);
       var tr = demoTrails[d.id];
