@@ -1,7 +1,7 @@
 {
   "name": "d2b BeyondSight",
   "short_name": "BeyondSight",
-  "description": "MVP demo de localizare si senzori - d2b",
+  "description": "BeyondSight acasa: prezență, respirație și puls fără smartwatch pentru părinții de 70+ care stau singuri - demo",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

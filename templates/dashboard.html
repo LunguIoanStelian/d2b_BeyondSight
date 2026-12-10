@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Hartă · d2b BeyondSight{% endblock %}
+{% block title %}Acasă · d2b BeyondSight{% endblock %}
 {% block head %}
 <link rel="stylesheet"
   href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -8,44 +8,86 @@
 {% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Hartă &amp; localizare</h1>
-  <p class="muted">Permisiunea de GPS se cere de la dispozitivul vostru
-    (laptop, PC sau telefon). Modul demo simulează dispozitive.</p>
+  <h1>Acasă, în timp real</h1>
+  <p class="muted">Tabloul familiei pentru părinții de 70+ care stau singuri:
+    prezență, respirație în repaus și <strong>puls fără smartwatch</strong> —
+    fără cameră, fără nimic de purtat.</p>
 </div>
 
 <div class="kpi-row">
   <div class="kpi"><span class="kpi-num" id="kpi-users">{{ n_users }}</span>
-    <span class="kpi-label">Utilizator{{ "" if n_users ==
-      1 else "i" }}</span></div>
+    <span class="kpi-label">Membru{{ "" if n_users == 1 else "i" }}
+      familie</span></div>
   <div class="kpi"><span class="kpi-num" id="kpi-points">{{ n_points }}</span>
-    <span class="kpi-label">Puncte GPS</span></div>
+    <span class="kpi-label">Check-in GPS</span></div>
   <div class="kpi"><span class="kpi-num">3</span>
-    <span class="kpi-label">Dispozitive demo</span></div>
+    <span class="kpi-label">Senzori casă</span></div>
   <div class="kpi"><span class="kpi-num kpi-live">LIVE</span>
-    <span class="kpi-label">Streaming demo</span></div>
+    <span class="kpi-label">Monitorizare</span></div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head">
+      <h2><span class="pulse-dot"></span> Puls fără smartwatch</h2>
+      <span class="badge badge-ok">senzor conectat</span>
+    </div>
+    <div class="bpm-wrap">
+      <span class="bpm-num" id="bpm-value">72</span>
+      <span class="bpm-unit">bpm</span>
+      <canvas id="bpm-spark" width="190" height="54"
+        aria-label="tendință puls"></canvas>
+    </div>
+    <p class="muted small">respirație în repaus: <span id="br-value">16</span>
+     /min · <em>citire demonstrativă (demo)</em> — aparatul citește pulsul
+      din cameră, fără nimic de purtat la mână.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2><span class="pulse-dot"></span> Check-in: Elena e acasă</h2>
+      <span class="badge badge-ok" id="home-badge">acasă</span>
+    </div>
+    <ul class="status-list">
+      <li><span class="dot dot-ok"></span> Prezență detectată în sufragerie
+        <span class="muted small">ultima mișcare: acum 3 min</span></li>
+      <li><span class="dot dot-ok"></span> Respirație în repaus: normală
+        <span class="muted small">16/min</span></li>
+      <li><span class="dot dot-ok"></span> Toți senzorii casei: 3/3
+        conectați</li>
+      <li><span class="dot dot-ok"></span> Nicio alertă — „Elena e acasă”
+        <span class="muted small">verificat acum 2 min</span></li>
+    </ul>
+    <p class="muted small">Alerta vine <strong>doar când contează</strong>:
+      posibilă cădere sau semn lipsă → sunați pe Elena, vecina sau 112, din
+      alertă.</p>
+  </section>
 </div>
 
 <section class="card">
   <div class="card-head">
-    <h2><span class="pulse-dot"></span> Hartă în timp real</h2>
+    <h2><span class="pulse-dot"></span> Locația familiei</h2>
     <div class="actions">
       <span class="badge" id="geo-badge">localizare: cerută</span>
-      <button class="btn btn-primary" id="gps-btn">Activați localizarea</button>
+      <button class="btn btn-primary" id="gps-btn">Activați
+        localizarea</button>
       <button class="btn btn-ghost" id="install-btn2" hidden>Instalați
         aplicația</button>
     </div>
   </div>
   <div class="map-holder">
     <span class="badge map-live"><span class="pulse-dot"></span>LIVE</span>
-    <div id="map" role="application" aria-label="harta demo"></div>
+    <div id="map" role="application" aria-label="harta locația familiei">
+    </div>
   </div>
   <p class="muted small" id="geo-status">Permisiunea de geolocalizare nu a
-    fost cerută încă. butonul de mai sus o cere browserului.</p>
+    fost cerută încă. Butonul de mai sus o cere browserului (laptop, PC sau
+    telefon).</p>
 </section>
 
 <section class="card">
   <div class="card-head">
-    <h2>Istoric puncte GPS</h2>
+    <h2>Istoric check-in GPS</h2>
     <span class="muted small">ultimele 20</span>
   </div>
   <div class="table-wrap">
@@ -58,7 +100,7 @@
         {% if not points %}
         <tr id="points-empty"><td colspan="6" class="muted"
           style="text-align:center">Nicio înregistrare GPS încă —
-          activați localizarea pentru a trimite primul punct.</td></tr>
+          activați localizarea pentru a trimite primul check-in.</td></tr>
         {% endif %}
         {% for p in points %}
         <tr>
@@ -75,10 +117,34 @@
     </table>
   </div>
 </section>
+
+<section class="card">
+  <h2>Cum funcționează</h2>
+  <div class="steps">
+    <div class="step">
+      <span class="step-num">1</span>
+      <h3>Instalare</h3>
+      <p class="muted">O cutiuță mică în apartament, în obiect decorativ.
+        <strong>Fără cameră, fără nimic de purtat.</strong></p>
+    </div>
+    <div class="step">
+      <span class="step-num">2</span>
+      <h3>Verificare</h3>
+      <p class="muted">„Elena e acasă": mișcare astăzi, respirație în repaus,
+        puls din cameră, toți senzorii conectați.</p>
+    </div>
+    <div class="step">
+      <span class="step-num">3</span>
+      <h3>Acțiune</h3>
+      <p class="muted">După o posibilă cădere: sunați-o pe Elena, vecina sau
+        112, direct din alertă.</p>
+    </div>
+  </div>
+</section>
 {% endblock %}
 {% block scripts %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js?v=0.1.1" defer></script>
+<script src="/static/js/app.js?v=0.2.1" defer></script>
 {% endblock %}

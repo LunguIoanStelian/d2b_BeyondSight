@@ -318,6 +318,39 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
 }
 .map-holder { position: relative; }
 
+/* cei 3 pasi: Cum functioneaza */
+.steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 820px) {
+  .steps { grid-template-columns: repeat(3, 1fr); }
+}
+.step {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #04102a;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.step h3 { margin: 0; font-size: 15.5px; }
+.step p { margin: 0; font-size: 13.5px; }
+
 /* leaflet dark-ish tweak */
 .leaflet-control-attribution {
   background: rgba(11, 18, 32, 0.8) !important;

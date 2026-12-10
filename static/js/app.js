@@ -3,10 +3,11 @@
   "use strict";
 
   var DEMO_DEVICES = [
-    { id: "DS-01", label: "Senzor A (demo)" },
-    { id: "DS-02", label: "Senzor B (demo)" },
-    { id: "DS-03", label: "Senzor C (demo)" }
+    { id: "Maria", label: "Maria (în oraș) — demo" },
+    { id: "Andrei", label: "Andrei (la muncă) — demo" },
+    { id: "Ana", label: "Vecina Ana — demo" }
   ];
+  var HOME_LABEL = "Casa — Elena e acasă";
   var DEMO_CENTER = [44.4268, 26.1025]; // Bucuresti, fallback
   var map = null;
   var demoMarkers = {};
@@ -49,10 +50,23 @@
         opacity: 0.7
       }).addTo(map);
     });
-    // incadreaza TOATE dispozitivele + margini (fara taieri de markere)
-    var group = L.featureGroup(Object.keys(demoMarkers).map(function (k) {
-      return demoMarkers[k];
-    }));
+    // MARKER CASA (Elena) - fix, cu iconita casa
+    var homeIcon = L.divIcon({
+      className: "",
+      html: "<div style='background:#34d399;color:#04102a;font-weight:700;"
+        + "font-size:11px;padding:3px 8px;border-radius:999px;"
+        + "box-shadow:0 3px 10px rgba(0,0,0,.5);white-space:nowrap'>"
+        + "Casa · Elena</div>",
+      iconSize: [80, 22],
+      iconAnchor: [40, 11]
+    });
+    var homeMarker = L.marker(DEMO_CENTER, { icon: homeIcon }).addTo(map)
+      .bindPopup("<b>" + HOME_LABEL + "</b><br>prezență detectată —"
+        + " respirație în repaus normală (demo)");
+    // incadreaza CASA + TOATE dispozitivele + margini
+    var group = L.featureGroup([homeMarker].concat(
+      Object.keys(demoMarkers).map(function (k) { return demoMarkers[k]; })
+    ));
     map.fitBounds(group.getBounds().pad(0.6));
     setTimeout(function () { map.invalidateSize(); }, 200);
   }
@@ -212,6 +226,45 @@
     });
   }
 
+  /* ---------------- puls demo (fara smartwatch) ---------------- */
+  var bpmHist = [];
+  function tickBpm() {
+    var el = $("bpm-value");
+    if (!el) return;                 // nu e pe pagina asta
+    var base = 72 + Math.round(Math.sin(Date.now() / 21000) * 4);
+    var bpm = base + Math.round((Math.random() - 0.5) * 3);
+    el.textContent = String(bpm);
+    var br = $("br-value");
+    if (br) br.textContent = String(15 + Math.round(Math.random() * 2));
+    bpmHist.push(bpm);
+    if (bpmHist.length > 40) bpmHist.shift();
+    var cv = document.getElementById("bpm-spark");
+    if (cv && cv.getContext) {
+      var ctx = cv.getContext("2d");
+      var w = cv.width, h = cv.height;
+      ctx.clearRect(0, 0, w, h);
+      var lo = 60, hi = 90;
+      ctx.beginPath();
+      bpmHist.forEach(function (v, i) {
+        var x = (i / 39) * (w - 4) + 2;
+        var y = h - 4 - ((v - lo) / (hi - lo)) * (h - 8);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // umplere usoara
+      if (bpmHist.length > 1) {
+        var lastX = ((bpmHist.length - 1) / 39) * (w - 4) + 2;
+        ctx.lineTo(lastX, h);
+        ctx.lineTo(2, h);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(34,211,238,0.14)";
+        ctx.fill();
+      }
+    }
+  }
+
   /* ---------------- boot ---------------- */
   document.addEventListener("DOMContentLoaded", function () {
     initMap();
@@ -221,5 +274,7 @@
       setInterval(tickDemo, 1600);
       setInterval(refreshPoints, 15000);
     }
+    tickBpm();
+    setInterval(tickBpm, 2500);
   });
 })();

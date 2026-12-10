@@ -1,8 +1,12 @@
 # d2b BeyondSight — MVP demo
 
-Demo MVP pentru platforma **BeyondSight**: autentificare pe email+parolă,
-roluri admin/user, permisiune GPS de la browser (laptop/PC/telefon),
-hartă live cu dispozitive demo, instalare pe Android ca PWA.
+Demo MVP pentru **BeyondSight** (Team 06, Dare2BEcome): produs de casă
+pentru părinții **70+ care stau singuri** — prezență, respirație în repaus
+și **puls fără smartwatch**, fără cameră și fără nimic de purtat.
+
+Aplicația familiei (roluri admin/user, check-in GPS de la browser,
+instalare pe Android ca PWA): copiii văd
+„Elena e acasă" și alertează doar când contează.
 
 ## Stack
 
