@@ -17,6 +17,11 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "app.db"))
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@demo.ro")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "ChangeMe123!")
+# Seed configurabil (env NOI, create prin API): supravietuiesc redeploy-urilor
+# chiar daca randul vechi ADMIN_PASSWORD nu poate fi updatat (fara rută PATCH).
+SEED_ADMIN_PASSWORD = os.environ.get("MVP_ADMIN_PASSWORD") or ADMIN_PASSWORD
+SEED_USER_EMAIL = (os.environ.get("MVP_USER_EMAIL") or "").strip().lower()
+SEED_USER_PASSWORD = os.environ.get("MVP_USER_PASSWORD") or ""
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
 
 app = Flask(__name__)
@@ -28,7 +33,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.3.6-home"
+VERSION = "0.3.7-home"
 
 
 def db():
@@ -77,8 +82,21 @@ def init_db():
             conn.execute(
                 "INSERT INTO users (email, password_hash, role, created_at)"
                 " VALUES (?,?,?,?)",
-                (ADMIN_EMAIL.lower(), generate_password_hash(ADMIN_PASSWORD),
+                (ADMIN_EMAIL.lower(),
+                 generate_password_hash(SEED_ADMIN_PASSWORD),
                  "admin", now))
+        # user simplu seed (doar daca env-urile MVP_USER_* sunt setate)
+        if SEED_USER_EMAIL and SEED_USER_PASSWORD:
+            exists = conn.execute("SELECT id FROM users WHERE email=?",
+                                  (SEED_USER_EMAIL,)).fetchone()
+            if not exists:
+                conn.execute(
+                    "INSERT INTO users (email, password_hash, role,"
+                    " created_at) VALUES (?,?,?,?)",
+                    (SEED_USER_EMAIL,
+                     generate_password_hash(SEED_USER_PASSWORD),
+                     "user",
+                     datetime.now(timezone.utc).isoformat()))
     os.chmod(DB_PATH, 0o600)
 
 
