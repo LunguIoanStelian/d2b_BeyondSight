@@ -15,7 +15,8 @@
 
 <div class="kpi-row">
   <div class="kpi"><span class="kpi-num" id="kpi-users">{{ n_users }}</span>
-    <span class="kpi-label">Utilizatori</span></div>
+    <span class="kpi-label">Utilizator{{ "" if n_users ==
+      1 else "i" }}</span></div>
   <div class="kpi"><span class="kpi-num" id="kpi-points">{{ n_points }}</span>
     <span class="kpi-label">Puncte GPS</span></div>
   <div class="kpi"><span class="kpi-num">3</span>
@@ -34,7 +35,10 @@
         aplicația</button>
     </div>
   </div>
-  <div id="map" role="application" aria-label="harta demo"></div>
+  <div class="map-holder">
+    <span class="badge map-live"><span class="pulse-dot"></span>LIVE</span>
+    <div id="map" role="application" aria-label="harta demo"></div>
+  </div>
   <p class="muted small" id="geo-status">Permisiunea de geolocalizare nu a
     fost cerută încă. butonul de mai sus o cere browserului.</p>
 </section>
@@ -51,6 +55,11 @@
           <th>Dispozitiv</th><th>Cont</th></tr>
       </thead>
       <tbody id="points-body">
+        {% if not points %}
+        <tr id="points-empty"><td colspan="6" class="muted"
+          style="text-align:center">Nicio înregistrare GPS încă —
+          activați localizarea pentru a trimite primul punct.</td></tr>
+        {% endif %}
         {% for p in points %}
         <tr>
           <td class="muted">{{ p.created_at[:19].replace('T',' ') }}</td>
@@ -71,5 +80,5 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js" defer></script>
+<script src="/static/js/app.js?v=0.1.1" defer></script>
 {% endblock %}

@@ -61,6 +61,16 @@ def init_db():
             );
             """
         )
+        # 2 puncte demo (marcate 'demo-seed' in tabel) ca istoricul
+        # sa nu para mort in prima zi - sursa evidenta in UI
+        if conn.execute("SELECT COUNT(*) AS n FROM gps_points"
+                        ).fetchone()["n"] == 0:
+            now0 = datetime.now(timezone.utc).isoformat()
+            conn.executemany(
+                "INSERT INTO gps_points (user_id, lat, lng, accuracy,"
+                " device, created_at) VALUES (1,?,?,?,'demo-seed',?)",
+                [(44.4268, 26.1025, 8.0, now0),
+                 (44.4310, 26.1080, 11.0, now0)])
         row = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()
         if row["n"] == 0:
             now = datetime.now(timezone.utc).isoformat()

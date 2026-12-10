@@ -19,14 +19,18 @@
   function initMap() {
     if (typeof L === "undefined" || !$("map")) return;
     map = L.map("map", { zoomControl: true }).setView(DEMO_CENTER, 14);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}"
-      + "{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
-      maxZoom: 19
+    // OSM standard = fara cheie API (CARTO cere key -> watermark mort);
+    // dark-ul e obtinut prin filtru CSS pe tile (vezi .dark-map)
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+      className: "dark-map"
     }).addTo(map);
 
     DEMO_DEVICES.forEach(function (d, i) {
-      var pos = jitter(DEMO_CENTER, 0.012, i * 7);
+      // baze fixe, departate (fara suprapunere de markere)
+      var pos = [DEMO_CENTER[0] + (i - 1) * 0.007,
+        DEMO_CENTER[1] + ((i % 2) * 2 - 1) * 0.006];
       var icon = L.divIcon({
         className: "",
         html: "<div style='background:linear-gradient(90deg,#4f8cff,"
@@ -45,6 +49,12 @@
         opacity: 0.7
       }).addTo(map);
     });
+    // incadreaza TOATE dispozitivele + margini (fara taieri de markere)
+    var group = L.featureGroup(Object.keys(demoMarkers).map(function (k) {
+      return demoMarkers[k];
+    }));
+    map.fitBounds(group.getBounds().pad(0.6));
+    setTimeout(function () { map.invalidateSize(); }, 200);
   }
 
   function jitter(center, spread, seed) {
@@ -148,6 +158,8 @@
         if (!d.ok) return;
         var body = $("points-body");
         if (body) {
+          var empty = document.getElementById("points-empty");
+          if (empty) empty.remove();
           body.innerHTML = "";
           d.points.slice(0, 20).forEach(function (p) {
             var tr = document.createElement("tr");
