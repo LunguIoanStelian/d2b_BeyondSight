@@ -40,7 +40,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.4.3-home"
+VERSION = "0.4.4-home"
 
 
 def db():
@@ -51,6 +51,7 @@ def db():
 
 def init_db():
     with db() as conn:
+        # DDL: 3 tabele ca SQL curat (users + gps_points + pulse_history)
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -68,11 +69,68 @@ def init_db():
                 lng REAL NOT NULL,
                 accuracy REAL,
                 device TEXT,
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(id)
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS pulse_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts TEXT NOT NULL,
+                ana_bpm INTEGER,
+                ana_state TEXT,
+                ioana_bpm INTEGER,
+                ioana_state TEXT
             );
             """
         )
+        # seed ISTORIC PULS: 12 ore in urma, ora de ora, DUPA PROGRAM
+        if conn.execute("SELECT COUNT(*) AS n FROM pulse_history"
+                        ).fetchone()["n"] == 0:
+            def _ana_slot(h):
+                if h >= 22.5 or h < 7:
+                    return ("somn", random.randint(54, 59))
+                if 10.5 <= h < 11:
+                    return ("plimbare scurtă (în afara razei)", None)
+                if (7.75 <= h < 8.25) or (13 <= h < 14) \
+                        or (19 <= h < 22):
+                    # stiri/drame -> TENSIUNE (pulsul creste)
+                    return ("știri/drame (tensiune)",
+                            random.randint(78, 93))
+                return ("acasă", random.randint(59, 66))
+
+            def _ioana_slot(h, weekday):
+                wfh = (weekday == 2)      # miercurea: lucreaza de acasa
+                if h >= 22 or h < 7.5:
+                    return ("somn", random.randint(54, 60))
+                if wfh:
+                    if h < 8.75:
+                        return ("pregătire (WFH)", random.randint(64, 70))
+                    if h < 17:
+                        return ("lucrează de acasă", random.randint(64, 74))
+                    if h < 18.25:
+                        return ("program terminat acasă",
+                                random.randint(64, 72))
+                    return ("acasă", random.randint(63, 72))
+                if h < 8.75:
+                    return ("în drum spre serviciu", None)
+                if h < 17:
+                    return ("la serviciu 09:00-17:00", None)
+                if h < 18.25:
+                    return ("în drum spre casă", None)
+                return ("acasă", random.randint(63, 76))
+
+            now_loc = datetime.now(TZ_LOCAL)
+            hist_rows = []
+            for k in range(12):
+                slot = now_loc - timedelta(hours=k)
+                hh = slot.hour + slot.minute / 60
+                a_st, a_bp = _ana_slot(hh)
+                i_st, i_bp = _ioana_slot(hh, slot.weekday())
+                hist_rows.append((
+                    slot.astimezone(timezone.utc).isoformat(),
+                    a_bp, a_st, i_bp, i_st))
+            conn.executemany(
+                "INSERT INTO pulse_history (ts, ana_bpm, ana_state,"
+                " ioana_bpm, ioana_state) VALUES (?,?,?,?,?)", hist_rows)
+
         # Istoric check-in DEMO: in jurul blocului Aleea Rasinari 4,
         # Cluj (46.7613443, 23.6152365 = 'apartaments' in OSM).
         # FARA seed de random -> fiecare pornire/ redeploy produce date
@@ -217,9 +275,16 @@ def index():
         } for _p in pts]
         n_pts = conn.execute("SELECT COUNT(*) AS n FROM "
                              "gps_points").fetchone()["n"]
+        # ISTORIC PULS: ora locala, cele mai noi primele (in blocul with!)
+        hist = [dict(_h) | {
+            "local": datetime.fromisoformat(_h["ts"])
+            .astimezone(TZ_LOCAL).strftime("%H:%M")
+        } for _h in conn.execute(
+            "SELECT ts, ana_bpm, ana_state, ioana_bpm, ioana_state"
+            " FROM pulse_history ORDER BY ts DESC LIMIT 13").fetchall()]
     return render_template("dashboard.html", user=user, n_users=n_users,
                            points=[dict(p) for p in pts], n_points=n_pts,
-                           version=VERSION)
+                           pulse_hist=hist, version=VERSION)
 
 
 @app.route("/login", methods=["GET", "POST"])

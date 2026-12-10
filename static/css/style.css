@@ -381,6 +381,18 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
 }
 .map-holder { position: relative; }
 
+/* rand de tensiune in istoricul de puls */
+.is-stress {
+  color: var(--warn);
+  font-weight: 600;
+}
+tr.is-stress-row {
+  background: rgba(251, 191, 36, 0.09);
+}
+tr.is-stress-row td {
+  border-top: 1px solid rgba(251, 191, 36, 0.22);
+}
+
 /* randuri persoane (puls Ana/Ioana) */
 .person-row {
   display: flex;

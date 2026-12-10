@@ -78,8 +78,7 @@
       return { s: "se uită la știri/drame (tensiune)", inside: true,
         stress: true };
     }
-    return { s: "acasă, liniște (apartament mic)", inside: true,
-      stress: false };
+    return { s: "acasă", inside: true, stress: false };
   }
 
   function posAt(center, radius, angleSeed) {
@@ -98,14 +97,18 @@
     var el;
     if ((el = $("status-ioana"))) {
       el.textContent = io.inside
-        ? "detectată în apartament (" + io.s + ")"
+        ? (io.s === "lucrează de acasă (1 zi/săptămână)"
+          ? "detectată — lucrează de acasă"
+          : "detectată în apartament")
         : "nu e detectată — " + io.s;
       el.className = "badge " + (io.inside ? "badge-ok" : "badge-warn");
     }
     if ((el = $("status-ioana2"))) {
       el.textContent = io.inside
-        ? ("detectată în apartament (" + io.s + ")")
-        : ("nu e detectată — " + io.s);
+        ? (io.s === "lucrează de acasă (1 zi/săptămână)"
+          ? "detectată — lucrează de acasă"
+          : "detectată în apartament")
+        : "nu e detectată — " + io.s;
     }
     if ((el = $("status-ana"))) {
       if (!an.inside) {
@@ -115,7 +118,7 @@
         el.textContent = "detectată — se uită la știri (tensiune)";
         el.className = "badge badge-warn";
       } else {
-        el.textContent = "detectată în apartament (" + an.s + ")";
+        el.textContent = "detectată în apartament";
         el.className = "badge badge-ok";
       }
     }
@@ -357,12 +360,12 @@
     // markerul dispare de pe harta (senzorii nu le vad in afara)
     markers.ana = L.marker(posInApartment(0.00003),
       { icon: chip("#4f8cff", "Ana") })
-      .bindPopup("<b>Ana</b> - pensionară<br>"
-        + anaState(hourFloat()).s + " (demo)");
+      .bindPopup("<b>Ana</b> — pensionară<br>"
+        + anaState(hourFloat()).s);
     markers.ioana = L.marker(posInApartment(),
       { icon: chip("#a78bfa", "Ioana") })
-      .bindPopup("<b>Ioana</b> - 40 ani, 09:00-17:00 serviciu<br>"
-        + ioanaState(hourFloat()).s + " (demo)");
+      .bindPopup("<b>Ioana</b> — 40 ani<br>"
+        + ioanaState(hourFloat()).s);
 
     setInterval(tickDemo, 4200);
   }
@@ -388,15 +391,14 @@
     setVisible(markers.ana, st.an.inside);
     if (markers.ana && st.an.inside) {
       markers.ana.setLatLng(posInApartment(0.00003));
-      markers.ana.setPopupContent("<b>Ana</b> - pensionară<br>"
-        + st.an.s + " (detectat în apartament, demo)");
+      markers.ana.setPopupContent("<b>Ana</b> — pensionară<br>"
+        + st.an.s);
     }
     setVisible(markers.ioana, st.io.inside);
     if (markers.ioana && st.io.inside) {
       markers.ioana.setLatLng(posInApartment());
-      markers.ioana.setPopupContent("<b>Ioana</b> - 40 ani,"
-        + " 09:00-17:00<br>" + st.io.s + " (detectată în"
-        + " apartament, demo)");
+      markers.ioana.setPopupContent("<b>Ioana</b> — 40 ani<br>"
+        + st.io.s);
     }
   }
 

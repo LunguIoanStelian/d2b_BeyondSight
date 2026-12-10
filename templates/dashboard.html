@@ -23,7 +23,7 @@
   <a href="#sec-puls">💓 Puls</a>
   <a href="#sec-checkin">🏠 Cine e acasă</a>
   <a href="#sec-locatie">📍 Locație</a>
-  <a href="#sec-istoric">📜 Istoric</a>
+  <a href="#sec-istoric">📜 Istoric puls</a>
   <a href="#sec-cum">🎯 Cum funcționează</a>
 </nav>
 
@@ -107,8 +107,8 @@
     <ul class="status-list">
       <li><span class="dot dot-ok"></span> <strong>Ana</strong> —
         <span id="status-ana">acasă</span>
-        <span class="muted small">apartament mic — stă la locul ei;
-          pulsul CREȘTE la știri/drame (tensiune)</span></li>
+        <span class="muted small">stă la locul ei; pulsul CREȘTE la
+          știri/drame (tensiune)</span></li>
       <li><span class="dot dot-ok"></span> <strong>Ioana</strong> —
         <span class="status-ioana-inline" id="status-ioana2"></span>
         <span class="muted small">program: pleacă ~07:45, la serviciu
@@ -154,32 +154,29 @@
 
 <section class="card" id="sec-istoric">
   <div class="card-head">
-    <h2>📜 Istoric check-in GPS</h2>
-    <span class="muted small">ultimele 20 · date demo, generate diferit la
-      fiecare pornire</span>
+    <h2>📜 Istoric puls (12 ore)</h2>
+    <span class="muted small">ora de ora, DUPA programul real · valori
+      demonstrative</span>
   </div>
+  <p class="card-sub">Pulsul citit din cameră, <strong>fără
+    smartwatch</strong>. Rândurile marcate = momentele de știri/drame,
+    când tensiunea îi crește Anei pulsul.</p>
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Când</th><th>Lat</th><th>Lng</th><th>Acuratețe</th>
-          <th>Dispozitiv</th><th>Cont</th></tr>
+        <tr><th>Ora</th><th>Ana</th><th>Stare Ana</th><th>Ioana</th>
+          <th>Stare Ioana</th></tr>
       </thead>
-      <tbody id="points-body">
-        {% if not points %}
-        <tr id="points-empty"><td colspan="6" class="muted"
-          style="text-align:center">Nicio înregistrare GPS încă —
-          activați localizarea pentru a trimite primul check-in.</td></tr>
-        {% endif %}
-        {% for p in points %}
-        <tr>
-          <td class="muted">{{ p.local if p.local else
-            p.created_at[:19].replace('T',' ') }}</td>
-          <td class="mono">{{ '%.5f'|format(p.lat) }}</td>
-          <td class="mono">{{ '%.5f'|format(p.lng) }}</td>
-          <td class="mono">{{ ('%.0f m'|format(p.accuracy)) if p.accuracy
-            else '-' }}</td>
-          <td>{{ p.device or '-' }}</td>
-          <td class="muted">{{ p.email or '-' }}</td>
+      <tbody id="pulse-body">
+        {% for h in pulse_hist %}
+        <tr class="{{ 'is-stress-row' if h.ana_state and
+          'tensiune' in h.ana_state else '' }}">
+          <td class="mono">{{ h.local }}</td>
+          <td class="mono">{{ h.ana_bpm if h.ana_bpm else '—' }}</td>
+          <td class="{{ 'is-stress' if h.ana_state and 'tensiune' in
+            h.ana_state else '' }}">{{ h.ana_state }}</td>
+          <td class="mono">{{ h.ioana_bpm if h.ioana_bpm else '—' }}</td>
+          <td>{{ h.ioana_state }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -215,5 +212,5 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js?v=0.4.3" defer></script>
+<script src="/static/js/app.js?v=0.4.4" defer></script>
 {% endblock %}
