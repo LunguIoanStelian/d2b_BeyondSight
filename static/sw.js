@@ -1,5 +1,5 @@
-/* d2b BeyondSight service worker - cache-first pe static, retea pe pagini */
-var CACHE = "d2b-v1";
+/* BeyondSight service worker - cache-first pe static, retea pe pagini */
+var CACHE = "beyondsight-v1";
 
 self.addEventListener("install", function (e) {
   self.skipWaiting();

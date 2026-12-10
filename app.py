@@ -28,7 +28,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.2.0-home"
+VERSION = "0.3.0-home"
 
 
 def db():
@@ -126,6 +126,9 @@ def admin_required(fn):
 
 @app.after_request
 def security_headers(resp):
+    # HTML/profil: fara cache (browserul a servit pagini vechi fara asta)
+    if not request.path.startswith("/static/"):
+        resp.headers.setdefault("Cache-Control", "no-store")
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("Referrer-Policy", "same-origin")

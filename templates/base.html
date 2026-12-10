@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1,
     viewport-fit=cover">
   <meta name="theme-color" content="#0B1220">
-  <title>{% block title %}d2b BeyondSight{% endblock %}</title>
+  <title>{% block title %}BeyondSight{% endblock %}</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -16,8 +16,7 @@
   <header class="topbar">
     <a class="brand" href="/">
       <img src="/icons/icon-192.png" alt="logo" class="brand-logo">
-      <span class="brand-name">d2b <strong>BeyondSight</strong></span>
-      <span class="badge badge-demo">DEMO</span>
+      <span class="brand-name"><strong>BeyondSight</strong></span>
     </a>
     {% if user %}
     <nav class="nav">
@@ -39,7 +38,7 @@
   </main>
 
   <footer class="footer">
-    d2b BeyondSight · MVP demo · v{{ version }} · casă, puls fără
+    BeyondSight · v{{ version }} · casă, puls fără
     smartwatch · date demonstrative
   </footer>
   {% block scripts %}{% endblock %}
