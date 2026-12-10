@@ -53,3 +53,5 @@ docker run -d -p 5000:5000 -e SECRET_KEY=... -e ADMIN_PASSWORD=... \
 
 - `ProxyFix` activ (Traefik/Cloudflare); **nu** forțează https în app.
 - Fișierele `.env`/`*.db` sunt ignorate de git și de build-ul Docker.
+
+Auto-deploy: push-urile noi (ex. Claude Opus) ajung automat pe live.
