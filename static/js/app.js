@@ -24,33 +24,62 @@
    * 08:45-17:00 la serviciu | 17:00-18:15 in drum acasa |
    * 18:15-22:00 acasa
    */
+  // Ioana lucreaza de acasa 1 zi pe saptamana (miercurea)
+  function wfhIoana() {
+    return new Date().getDay() === 3;
+  }
+
   function ioanaState(h) {
+    var wfh = wfhIoana();
     if (h >= 22 || h < 7.5) {
       return { s: "somn", inside: true };
     }
     if (h < 8.75) {
-      return { s: "în drum spre serviciu (a plecat din apartament)",
-        inside: false };
+      return wfh
+        ? { s: "acasa - se pregatește de biroul de acasă", inside: true }
+        : { s: "în drum spre serviciu (a plecat din apartament)",
+            inside: false };
     }
     if (h < 17) {
-      return { s: "la serviciu 09:00-17:00 (plecată din apartament)",
-        inside: false };
+      return wfh
+        ? { s: "lucrează de acasă (1 zi/săptămână)", inside: true }
+        : { s: "la serviciu 09:00-17:00 (plecată din apartament)",
+            inside: false };
     }
     if (h < 18.25) {
-      return { s: "în drum spre casă (a plecat din apartament)",
-        inside: false };
+      return wfh
+        ? { s: "s-a încheiat programul de acasă", inside: true }
+        : { s: "în drum spre casă (a plecat din apartament)",
+            inside: false };
     }
     return { s: "acasă", inside: true };
   }
 
   /* -------- Ana: pensionara - plimbari scurte, aproape de bloc ------- */
+  // Ana se uita la stiri/drame la ore fixe -> TENSIUNE, pulsul CRESTE
+  function anaStress(h) {
+    return (h >= 7.75 && h < 8.25)    // stirile de dimineata
+      || (h >= 13 && h < 14)          // jurnalul de amiaza
+      || (h >= 19 && h < 22);         // stirile + dramele de seara
+  }
+
+  // Ana = pensionara: APARTAMENT MIC + se misca PUTIN.
+  // Maxim o plimbare scurta pe zi; restul timpului e inauntru.
   function anaState(h) {
-    if (h >= 22.5 || h < 7) return { s: "somn", inside: true };
-    // plimbare = IN AFARA razei (nu e detectata de senzori)
-    if ((h >= 10 && h < 11.5) || (h >= 16.5 && h < 18)) {
-      return { s: "plimbare în zonă — în afara razei", inside: false };
+    if (h >= 22.5 || h < 7) {
+      return { s: "somn", inside: true, stress: false };
     }
-    return { s: "acasă", inside: true };
+    if (h >= 10.5 && h < 11) {
+      // singura iesire scurta: in afara razei (senzorii n-o vad)
+      return { s: "plimbare scurtă (30 min) — în afara razei",
+        inside: false, stress: false };
+    }
+    if (anaStress(h)) {
+      return { s: "se uită la știri/drame (tensiune)", inside: true,
+        stress: true };
+    }
+    return { s: "acasă, liniște (apartament mic)", inside: true,
+      stress: false };
   }
 
   function posAt(center, radius, angleSeed) {
@@ -79,10 +108,16 @@
         : ("nu e detectată — " + io.s);
     }
     if ((el = $("status-ana"))) {
-      el.textContent = an.inside
-        ? "detectată în apartament (" + an.s + ")"
-        : "nu e detectată — " + an.s;
-      el.className = "badge " + (an.inside ? "badge-ok" : "badge-warn");
+      if (!an.inside) {
+        el.textContent = "nu e detectată — " + an.s;
+        el.className = "badge badge-warn";
+      } else if (an.stress) {
+        el.textContent = "detectată — se uită la știri (tensiune)";
+        el.className = "badge badge-warn";
+      } else {
+        el.textContent = "detectată în apartament (" + an.s + ")";
+        el.className = "badge badge-ok";
+      }
     }
     if ((el = $("now-line"))) {
       el.textContent = "Acum, ora locală: "
@@ -167,19 +202,33 @@
     var io = ioanaState(h);
     var an = anaState(h);
     // Ana: citire VIZIBILA doar cand e IN APARTAMENT (in raza)
+    var na = $("bpm-ana-state");
     if (an.inside) {
-      var va = 60 + Math.round(Math.sin(Date.now() / 19000) * 3)
-        + Math.round((Math.random() - 0.5) * 2);
+      var va;
+      if (an.stress) {
+        // STIRI/DRAME: pulsul CRESTE (tensiune) - 78..93 bpm
+        va = 78 + Math.round(Math.random() * 15);
+        var rs = $("br-ana");
+        if (rs) rs.textContent = String(18 + Math.round(Math.random() * 4));
+        if (na) na.textContent = "📺 se uită la știri/drame — puls"
+          + " crescut (tensiune, demo)";
+      } else {
+        va = 59 + Math.round(Math.sin(Date.now() / 19000) * 3)
+          + Math.round((Math.random() - 0.5) * 2);
+        var ra = $("br-ana");
+        if (ra) ra.textContent = String(13 + Math.round(Math.random() * 3));
+        if (na) na.textContent = "citire calmă din cameră (demo)";
+      }
       ea.textContent = String(va);
-      var ra = $("br-ana");
-      if (ra) ra.textContent = String(13 + Math.round(Math.random() * 3));
       bpmAna.push(va);
       if (bpmAna.length > 40) bpmAna.shift();
-      pushDraw(bpmAna, $("bpm-spark-ana"), 50, 80);
+      pushDraw(bpmAna, $("bpm-spark-ana"), 50, 95);
     } else {
       ea.textContent = "—";
       var ra2 = $("br-ana");
       if (ra2) ra2.textContent = "—";
+      if (na) na.textContent = "a ieșit 30 de minute — nu e în raza"
+        + " camerei (demo)";
     }
 
     // Ioana (40 ani): 64-78; cand e la serviciu/somn = ultima citire etichetata
@@ -230,7 +279,16 @@
               if (cls) c.className = cls;
               tr.appendChild(c);
             }
-            td((p.created_at || "").slice(0, 19).replace("T", " "), "muted");
+            var when = "";
+            try {
+              when = new Date(p.created_at).toLocaleString("ro-RO", {
+                year: "numeric", month: "2-digit", day: "2-digit",
+                hour: "2-digit", minute: "2-digit", hour12: false
+              });
+            } catch (e) {
+              when = (p.created_at || "").slice(0, 19).replace("T", " ");
+            }
+            td(when || p.local || "-", "muted");
             td(p.lat.toFixed(5), "mono");
             td(p.lng.toFixed(5), "mono");
             td(p.accuracy ? Math.round(p.accuracy) + " m" : "-", "mono");
@@ -297,7 +355,7 @@
     // incarcare - nu se repeta)
     // markerele persoanelor = DOAR inauntru razei; daca au iesit,
     // markerul dispare de pe harta (senzorii nu le vad in afara)
-    markers.ana = L.marker(posInApartment(),
+    markers.ana = L.marker(posInApartment(0.00003),
       { icon: chip("#4f8cff", "Ana") })
       .bindPopup("<b>Ana</b> - pensionară<br>"
         + anaState(hourFloat()).s + " (demo)");
@@ -306,12 +364,14 @@
       .bindPopup("<b>Ioana</b> - 40 ani, 09:00-17:00 serviciu<br>"
         + ioanaState(hourFloat()).s + " (demo)");
 
-    setInterval(tickDemo, 2600);
+    setInterval(tickDemo, 4200);
   }
 
-  // pozitie IN INTERIORUL apartamentului (sub 25 m de centrul blocului)
-  function posInApartment() {
-    return posAt(HOME, rnd(0.00003, 0.0002), rnd(0, Math.PI * 2));
+  // APARTAMENT MIC: miscarile interioare sunt de cativa metri.
+  // maxDeg default 0.00006 (~6.6 m); Ana = pensionara, si mai putin.
+  function posInApartment(maxDeg) {
+    var m = (typeof maxDeg === "number") ? maxDeg : 0.00006;
+    return posAt(HOME, rnd(m * 0.1, m), rnd(0, Math.PI * 2));
   }
 
   // marker prezent pe harta DOAR daca persoana e in raza
@@ -327,7 +387,7 @@
     // vizibile DOAR inauntru razei; daca au iesit, markerul dispare
     setVisible(markers.ana, st.an.inside);
     if (markers.ana && st.an.inside) {
-      markers.ana.setLatLng(posInApartment());
+      markers.ana.setLatLng(posInApartment(0.00003));
       markers.ana.setPopupContent("<b>Ana</b> - pensionară<br>"
         + st.an.s + " (detectat în apartament, demo)");
     }

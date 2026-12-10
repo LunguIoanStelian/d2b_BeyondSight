@@ -9,6 +9,12 @@ import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 
+try:
+    from zoneinfo import ZoneInfo
+    TZ_LOCAL = ZoneInfo("Europe/Bucharest")
+except Exception:            # tzdata lipsa -> offset fix EET
+    TZ_LOCAL = timezone(timedelta(hours=2))
+
 from flask import (Flask, abort, flash, jsonify, redirect, render_template,
                    request, session, url_for)
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -34,7 +40,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.4.2-home"
+VERSION = "0.4.3-home"
 
 
 def db():
@@ -74,18 +80,39 @@ def init_db():
         if conn.execute("SELECT COUNT(*) AS n FROM gps_points"
                         ).fetchone()["n"] == 0:
             home = (46.7613443, 23.6152365)
-            devices = ["Ana - telefon (demo)", "Ioana - telefon (demo)",
-                       "Ana - telefon (demo)", "Ioana - telefon (demo)",
-                       "Ana - telefon (demo)", "Ioana - telefon (demo)"]
+            # Check-in-uri generate DUPA PROGRAMUL real al fiecareia,
+            # doar cand sunt ACASA (senzorii nu vad in afara) si cu
+            # raza MICĂ (apartamentul e mic):
+            #  Ana (pensionara): 07:45-10:24, 11:03-16:24, 18:12-22:12
+            #    (fara plimbarea 10:30-11:00; stiri 13 si 19-22 = acasa)
+            #  Ioana: 05:36-07:42 (inainte de plecare) +
+            #    18:24-21:54 (dupa serviciu); WFH miercurea = acasa
+            ANA_W = [(7.75, 10.4), (11.05, 16.4), (18.2, 22.2)]
+            IOANA_W = [(18.4, 21.9), (5.6, 7.7)]
+            plan = []
+            for who, wins, rad in (("Ana", ANA_W, 0.00012),
+                                   ("Ioana", IOANA_W, 0.00015)):
+                order = list(wins)
+                random.shuffle(order)
+                for k in range(3):
+                    plan.append((who, [order[k % len(order)]], rad))
+            now_loc = datetime.now(TZ_LOCAL)
             rows = []
-            for i, dev in enumerate(devices):
-                lat = home[0] + random.uniform(-0.0006, 0.0006)
-                lng = home[1] + random.uniform(-0.0006, 0.0006)
-                acc = round(random.uniform(6.0, 24.0), 1)
-                hours_ago = random.uniform(0.5, 12.0)
-                when = (datetime.now(timezone.utc)
-                        - timedelta(hours=hours_ago)).isoformat()
-                rows.append((lat, lng, acc, dev, when))
+            for who, windows, rad in plan:
+                w0, w1 = random.choice(windows)
+                hour = random.uniform(w0, w1)
+                when_loc = now_loc.replace(
+                    hour=int(hour) % 24,
+                    minute=int((hour % 1) * 60),
+                    second=random.randint(0, 59), microsecond=0)
+                if when_loc > now_loc:
+                    when_loc -= timedelta(days=1)
+                lat = home[0] + random.uniform(-rad, rad)
+                lng = home[1] + random.uniform(-rad, rad)
+                acc = round(random.uniform(5.0, 18.0), 1)
+                when = when_loc.astimezone(timezone.utc).isoformat()
+                rows.append((lat, lng, acc,
+                             who + " - telefon (demo)", when))
             conn.executemany(
                 "INSERT INTO gps_points (user_id, lat, lng, accuracy,"
                 " device, created_at) VALUES (1,?,?,?,?,?)", rows)
@@ -184,6 +211,10 @@ def index():
             "SELECT g.*, u.email FROM gps_points g "
             "LEFT JOIN users u ON u.id=g.user_id "
             "ORDER BY g.created_at DESC LIMIT 20").fetchall()
+        pts = [dict(_p) | {
+            "local": datetime.fromisoformat(_p["created_at"])
+            .astimezone(TZ_LOCAL).strftime("%Y-%m-%d %H:%M")
+        } for _p in pts]
         n_pts = conn.execute("SELECT COUNT(*) AS n FROM "
                              "gps_points").fetchone()["n"]
     return render_template("dashboard.html", user=user, n_users=n_users,

@@ -22,7 +22,6 @@
 <nav class="secnav" aria-label="secțiuni pagină">
   <a href="#sec-puls">💓 Puls</a>
   <a href="#sec-checkin">🏠 Cine e acasă</a>
-  <a href="#sec-program">⏰ Program</a>
   <a href="#sec-locatie">📍 Locație</a>
   <a href="#sec-istoric">📜 Istoric</a>
   <a href="#sec-cum">🎯 Cum funcționează</a>
@@ -68,6 +67,8 @@
       <span class="muted small">respirație
         <span id="br-ana">14</span>/min</span>
     </div>
+    <p class="muted small" id="bpm-ana-state">citire calmă din cameră
+      (demo)</p>
 
     <div class="person-row">
       <div class="person-id">
@@ -106,13 +107,13 @@
     <ul class="status-list">
       <li><span class="dot dot-ok"></span> <strong>Ana</strong> —
         <span id="status-ana">acasă</span>
-        <span class="muted small">prezență în sufragerie, respirație
-          normală</span></li>
+        <span class="muted small">apartament mic — stă la locul ei;
+          pulsul CREȘTE la știri/drame (tensiune)</span></li>
       <li><span class="dot dot-ok"></span> <strong>Ioana</strong> —
         <span class="status-ioana-inline" id="status-ioana2"></span>
-        <span class="muted small">program: pleacă de acasă ~07:45
-          (drum ~1h), la serviciu 09:00–17:00, acasă ~18:00, culcă
-          22:00</span></li>
+        <span class="muted small">program: pleacă ~07:45, la serviciu
+          09:00–17:00, acasă ~18:00, culcă 22:00 ·
+          <strong>miercurea lucrează de acasă</strong></span></li>
       <li><span class="dot dot-ok"></span> Senzorii apartamentului:
         3/3 conectați</li>
       <li><span class="dot dot-ok"></span> <strong>Raza de
@@ -127,41 +128,6 @@
   </section>
 </div>
 
-<section class="card" id="sec-program">
-  <div class="card-head">
-    <h2>⏰ Programul zilei</h2>
-    <span class="muted small">după ora locală</span>
-  </div>
-  <p class="card-sub">O zi obișnuită din apartament — linia marcată se
-    aplică chiar acum, după ceas.</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Ora</th><th>Ana (pensionară)</th>
-        <th>Ioana (40 ani)</th></tr></thead>
-      <tbody>
-        <tr><td class="mono">07:00–07:45</td>
-          <td>Se trezește, mic dejun</td>
-          <td>Se trezeste devreme, pleaca de acasă ~07:45</td></tr>
-        <tr><td class="mono">09:00–10:00</td>
-          <td>Acasă / piața de aproape</td>
-          <td><strong>La serviciu</strong></td></tr>
-        <tr><td class="mono">10:00–11:30</td>
-          <td>Plimbare în zonă</td>
-          <td><strong>La serviciu</strong></td></tr>
-        <tr><td class="mono">11:30–16:30</td>
-          <td>Acasă, odihnă</td>
-          <td><strong>La serviciu</strong></td></tr>
-        <tr><td class="mono">16:30–18:00</td>
-          <td>Plimbare în zonă</td>
-          <td>Pleacă la 17:00 de la serviciu, acasă ~18:00
-            (ajunge mai târziu)</td></tr>
-        <tr><td class="mono">22:00</td>
-          <td>Culcă ~22:30</td>
-          <td><strong>Culcă ~22:00</strong></td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
 
 <section class="card" id="sec-locatie">
   <div class="card-head">
@@ -206,7 +172,8 @@
         {% endif %}
         {% for p in points %}
         <tr>
-          <td class="muted">{{ p.created_at[:19].replace('T',' ') }}</td>
+          <td class="muted">{{ p.local if p.local else
+            p.created_at[:19].replace('T',' ') }}</td>
           <td class="mono">{{ '%.5f'|format(p.lat) }}</td>
           <td class="mono">{{ '%.5f'|format(p.lng) }}</td>
           <td class="mono">{{ ('%.0f m'|format(p.accuracy)) if p.accuracy
@@ -248,5 +215,5 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js?v=0.4.2" defer></script>
+<script src="/static/js/app.js?v=0.4.3" defer></script>
 {% endblock %}
