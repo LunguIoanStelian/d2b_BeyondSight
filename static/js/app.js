@@ -8,7 +8,8 @@
   "use strict";
 
   var HOME = [46.7613443, 23.6152365];          // bloc Aleea Rasinari 4
-  var JOB_IOANA = [46.7674, 23.6268];            // 'serviciu' (demo, ~1 km)
+  // RAZA DE DETECTIE = apartamentul (blocul). NU se detecteaza in afara.
+  var DETECT_RADIUS_M = 40;
   var HOUSE_LABEL = "Apartament Ana & Ioana";
 
   function $(id) { return document.getElementById(id); }
@@ -24,21 +25,32 @@
    * 18:15-22:00 acasa
    */
   function ioanaState(h) {
-    if (h >= 22 || h < 7.5) return { s: "somn", p: 0 };
-    if (h < 8.75) return { s: "în drum spre serviciu", p: (h - 7.5) / 1.25 };
-    if (h < 17) return { s: "la serviciu (09:00-17:00)", p: 1 };
-    if (h < 18.25) return { s: "în drum spre casă", p: 1 - (h - 17) / 1.25 };
-    return { s: "acasă", p: 0 };
+    if (h >= 22 || h < 7.5) {
+      return { s: "somn", inside: true };
+    }
+    if (h < 8.75) {
+      return { s: "în drum spre serviciu (a plecat din apartament)",
+        inside: false };
+    }
+    if (h < 17) {
+      return { s: "la serviciu 09:00-17:00 (plecată din apartament)",
+        inside: false };
+    }
+    if (h < 18.25) {
+      return { s: "în drum spre casă (a plecat din apartament)",
+        inside: false };
+    }
+    return { s: "acasă", inside: true };
   }
 
   /* -------- Ana: pensionara - plimbari scurte, aproape de bloc ------- */
   function anaState(h) {
-    if (h >= 22.5 || h < 7) return { s: "somn", p: 0 };
-    // plimbare dimineata 10-11.3 si dupa-amiaza 16.5-18 (ziua de azi)
+    if (h >= 22.5 || h < 7) return { s: "somn", inside: true };
+    // plimbare = IN AFARA razei (nu e detectata de senzori)
     if ((h >= 10 && h < 11.5) || (h >= 16.5 && h < 18)) {
-      return { s: "plimbare în zonă", p: 1 };
+      return { s: "plimbare în zonă — în afara razei", inside: false };
     }
-    return { s: "acasă", p: 0 };
+    return { s: "acasă", inside: true };
   }
 
   function posAt(center, radius, angleSeed) {
@@ -56,23 +68,29 @@
 
     var el;
     if ((el = $("status-ioana"))) {
-      el.textContent = io.s;
-      el.className = "badge " + (io.s === "acasă" || io.s === "somn"
-        ? "badge-ok" : (io.s === "la serviciu (09:00-17:00)"
-          ? "badge-warn" : "badge"));
+      el.textContent = io.inside
+        ? "detectată în apartament (" + io.s + ")"
+        : "nu e detectată — " + io.s;
+      el.className = "badge " + (io.inside ? "badge-ok" : "badge-warn");
     }
     if ((el = $("status-ioana2"))) {
-      el.textContent = io.s;
+      el.textContent = io.inside
+        ? ("detectată în apartament (" + io.s + ")")
+        : ("nu e detectată — " + io.s);
     }
     if ((el = $("status-ana"))) {
-      el.textContent = an.s;
-      el.className = "badge badge-ok";
+      el.textContent = an.inside
+        ? "detectată în apartament (" + an.s + ")"
+        : "nu e detectată — " + an.s;
+      el.className = "badge " + (an.inside ? "badge-ok" : "badge-warn");
     }
     if ((el = $("now-line"))) {
       el.textContent = "Acum, ora locală: "
         + String(new Date().getHours()).padStart(2, "0") + ":"
         + String(new Date().getMinutes()).padStart(2, "0")
-        + " · Ana: " + an.s + " · Ioana: " + io.s;
+        + " · Raza: doar în apartament"
+        + " · Ana: " + (an.inside ? "detectată înăuntru" : "afară, ne-detectată")
+        + " · Ioana: " + (io.inside ? "detectată înăuntru" : "afară, ne-detectată");
     }
     return { io: io, an: an };
   }
@@ -148,34 +166,49 @@
     var h = hourFloat();
     var io = ioanaState(h);
     var an = anaState(h);
-    // Ana (pensionara): puls de repaus mai mic, respiratie 13-16
-    var va = 60 + Math.round(Math.sin(Date.now() / 19000) * 3)
-      + Math.round((Math.random() - 0.5) * 2);
-    ea.textContent = String(va);
-    var ra = $("br-ana");
-    if (ra) ra.textContent = String(13 + Math.round(Math.random() * 3));
-    bpmAna.push(va);
-    if (bpmAna.length > 40) bpmAna.shift();
-    pushDraw(bpmAna, $("bpm-spark-ana"), 50, 80);
+    // Ana: citire VIZIBILA doar cand e IN APARTAMENT (in raza)
+    if (an.inside) {
+      var va = 60 + Math.round(Math.sin(Date.now() / 19000) * 3)
+        + Math.round((Math.random() - 0.5) * 2);
+      ea.textContent = String(va);
+      var ra = $("br-ana");
+      if (ra) ra.textContent = String(13 + Math.round(Math.random() * 3));
+      bpmAna.push(va);
+      if (bpmAna.length > 40) bpmAna.shift();
+      pushDraw(bpmAna, $("bpm-spark-ana"), 50, 80);
+    } else {
+      ea.textContent = "—";
+      var ra2 = $("br-ana");
+      if (ra2) ra2.textContent = "—";
+    }
 
     // Ioana (40 ani): 64-78; cand e la serviciu/somn = ultima citire etichetata
     var eb = $("bpm-ioana");
     if (eb) {
-      var vi = 66 + Math.round(Math.sin(Date.now() / 15000) * 5)
-        + Math.round((Math.random() - 0.5) * 4);
-      eb.textContent = String(vi);
-      var rb = $("br-ioana");
-      if (rb) rb.textContent = String(15 + Math.round(Math.random() * 3));
       var nb = $("bpm-ioana-state");
-      if (nb) {
-        nb.textContent = (io.s === "la serviciu (09:00-17:00)")
-          ? "nu e acasă — asta a fost ultima citire înainte de plecare"
-          : (io.s === "somn" ? "doarme — citire continuă din dormitor"
-            : "citire demonstrativă din cameră (demo)");
+      if (io.inside) {
+        var vi = 66 + Math.round(Math.sin(Date.now() / 15000) * 5)
+          + Math.round((Math.random() - 0.5) * 4);
+        eb.textContent = String(vi);
+        var rb = $("br-ioana");
+        if (rb) rb.textContent = String(15 + Math.round(Math.random() * 3));
+        if (nb) {
+          nb.textContent = (io.s === "somn")
+            ? "doarme — citire continuă din dormitor"
+            : "citire demonstrativă din cameră (demo)";
+        }
+        bpmIoana.push(vi);
+        if (bpmIoana.length > 40) bpmIoana.shift();
+        pushDraw(bpmIoana, $("bpm-spark-ioana"), 55, 90);
+      } else {
+        eb.textContent = "—";
+        var rb2 = $("br-ioana");
+        if (rb2) rb2.textContent = "—";
+        if (nb) {
+          nb.textContent = "nu e în raza camerei — senzorii apartamentului"
+            + " nu o detectează acum (program: " + io.s + ")";
+        }
       }
-      bpmIoana.push(vi);
-      if (bpmIoana.length > 40) bpmIoana.shift();
-      pushDraw(bpmIoana, $("bpm-spark-ioana"), 55, 90);
     }
   }
 
@@ -217,7 +250,7 @@
 
   function initMap() {
     if (typeof L === "undefined" || !$("map")) return;
-    map = L.map("map", { zoomControl: true }).setView(HOME, 18);
+    map = L.map("map", { zoomControl: true }).setView(HOME, 19);
     // tile Esri = fara cheie, politica permisa; dark = filtru CSS (.dark-map)
     L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/"
@@ -246,58 +279,64 @@
       .bindPopup("<b>" + HOUSE_LABEL + "</b><br>Aleea Rășinari nr. 4,"
         + " Cluj-Napoca<br>3 senzori conectați (demo)");
 
-    // SERVICIUL Ioanei: marker static, ca sa se inteleaga de ce
-    // pastila Ioanei e departe (la serviciu 09-17)
-    L.marker(JOB_IOANA, { icon: chip("#fbbf24", "💼 Serviciu Ioana") })
-      .addTo(map)
-      .bindPopup("<b>Serviciul Ioanei</b><br>09:00-17:00 (demo)<br>"
-        + "pastila mov = pozitia ei acum");
+    // RAZA DE DETECTIE: cercul apartamentului - senzorii "vad" DOAR
+    // in interior (cainele nu urmareste oameni in afara blocului)
+    L.circle(HOME, {
+      radius: DETECT_RADIUS_M,
+      color: "#4f8cff",
+      weight: 2,
+      dashArray: "6 7",
+      fillColor: "#4f8cff",
+      fillOpacity: 0.10
+    }).addTo(map).bindPopup(
+      "<b>Raza de detecție</b><br>circa " + DETECT_RADIUS_M
+      + " m = apartamentul<br>Senzorii nu detectează oamenii "
+      + "în afara blocului (demo)");
 
     // Ana - se plimba doar putin, langa bloc (random, alta la fiecare
     // incarcare - nu se repeta)
-    markers.ana = L.marker(
-      posAt(HOME, anaState(hourFloat()).p ? rnd(0.0006, 0.0012) : rnd(0.00055, 0.001),
-        rnd(0, Math.PI * 2)),
-      { icon: chip("#4f8cff", "Ana") }
-    ).addTo(map).bindPopup("<b>Ana</b> - pensionară<br>"
-      + anaState(hourFloat()).s + " (demo)");
-
-    // Ioana - acasa / in drum / la serviciu (pozitia depinde de ORA reala)
-    markers.ioana = L.marker(ioanaMarkerPos(), { icon: chip("#a78bfa", "Ioana") })
-      .addTo(map).bindPopup("<b>Ioana</b> - 40 ani, serviciu 09:00-17:00<br>"
-      + ioanaState(hourFloat()).s + " (demo)");
+    // markerele persoanelor = DOAR inauntru razei; daca au iesit,
+    // markerul dispare de pe harta (senzorii nu le vad in afara)
+    markers.ana = L.marker(posInApartment(),
+      { icon: chip("#4f8cff", "Ana") })
+      .bindPopup("<b>Ana</b> - pensionară<br>"
+        + anaState(hourFloat()).s + " (demo)");
+    markers.ioana = L.marker(posInApartment(),
+      { icon: chip("#a78bfa", "Ioana") })
+      .bindPopup("<b>Ioana</b> - 40 ani, 09:00-17:00 serviciu<br>"
+        + ioanaState(hourFloat()).s + " (demo)");
 
     setInterval(tickDemo, 2600);
   }
 
-  function ioanaMarkerPos() {
-    var io = ioanaState(hourFloat());
-    if (io.p <= 0) {
-      // acasa sau somn: langa bloc, dar NU suprapus peste eticheta lui
-      return posAt(HOME, rnd(0.0003, 0.0007), rnd(0, Math.PI * 2));
-    }
-    // in drum: interpolare HOME -> JOB; la serviciu: JOB
-    return [
-      HOME[0] + (JOB_IOANA[0] - HOME[0]) * io.p + rnd(-0.0001, 0.0001),
-      HOME[1] + (JOB_IOANA[1] - HOME[1]) * io.p + rnd(-0.0001, 0.0001)
-    ];
+  // pozitie IN INTERIORUL apartamentului (sub 25 m de centrul blocului)
+  function posInApartment() {
+    return posAt(HOME, rnd(0.00003, 0.0002), rnd(0, Math.PI * 2));
+  }
+
+  // marker prezent pe harta DOAR daca persoana e in raza
+  function setVisible(mk, on) {
+    if (!mk) return;
+    if (on && !map.hasLayer(mk)) mk.addTo(map);
+    if (!on && map.hasLayer(mk)) map.removeLayer(mk);
   }
 
   function tickDemo() {
     if (!map) return;
     var st = refreshStatus();
-    // Ana: cand se plimba, alearga random in jur; altfel sta langa bloc
-    if (markers.ana) {
-      markers.ana.setLatLng(st.an.p
-        ? posAt(HOME, rnd(0.0006, 0.0013), rnd(0, Math.PI * 2))
-        : posAt(HOME, rnd(0.0005, 0.001), rnd(0, Math.PI * 2)));
+    // vizibile DOAR inauntru razei; daca au iesit, markerul dispare
+    setVisible(markers.ana, st.an.inside);
+    if (markers.ana && st.an.inside) {
+      markers.ana.setLatLng(posInApartment());
       markers.ana.setPopupContent("<b>Ana</b> - pensionară<br>"
-        + st.an.s + " (demo)");
+        + st.an.s + " (detectat în apartament, demo)");
     }
-    if (markers.ioana) {
-      markers.ioana.setLatLng(ioanaMarkerPos());
+    setVisible(markers.ioana, st.io.inside);
+    if (markers.ioana && st.io.inside) {
+      markers.ioana.setLatLng(posInApartment());
       markers.ioana.setPopupContent("<b>Ioana</b> - 40 ani,"
-        + " serviciu 09:00-17:00<br>" + st.io.s + " (demo)");
+        + " 09:00-17:00<br>" + st.io.s + " (detectată în"
+        + " apartament, demo)");
     }
   }
 

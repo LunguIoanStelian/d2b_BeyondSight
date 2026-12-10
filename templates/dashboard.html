@@ -11,8 +11,10 @@
   <h1>Apartamentul, în timp real</h1>
   <p class="muted">Aleea Rășinari nr. 4, Cluj-Napoca — două persoane:
     <strong>Ana</strong> (pensionară) și <strong>Ioana</strong> (40 ani,
-    serviciu 09:00–17:00). Puls din cameră, <strong>fără smartwatch</strong>
-    — fără cameră, fără nimic de purtat.</p>
+    serviciu 09:00–17:00). Senzorii detectează <strong>DOAR în
+    apartament</strong> (raza blocului) — nu urmăresc oamenii în afara
+    lui. Puls din cameră, <strong>fără smartwatch</strong> — fără
+    cameră, fără nimic de purtat.</p>
   <p class="muted small" id="now-line">Se calculează programul după ora
     locală…</p>
 </div>
@@ -46,7 +48,8 @@
     </div>
     <p class="card-sub">Pulsul fiecăruia, citit din cameră —
       <strong>fără ceas, fără brățară</strong>. Numerele se mișcă ușor,
-      ca la o persoană reală.</p>
+ ca la o persoană reală. Când o persoană e <strong>în afara
+ apartamentului</strong>, scrie „—” (nu e în raza senzorilor).</p>
 
     <div class="person-row">
       <div class="person-id">
@@ -98,7 +101,8 @@
       <span class="badge badge-ok">3/3 senzori</span>
     </div>
     <p class="card-sub">Starea de acum a fiecărei persoane, calculată
-      după ora reală. Verde = totul în regulă.</p>
+      după ora reală, <strong>doar în apartament</strong>. Verde =
+      detectată înăuntru. Persoanele ieșite nu apar pe hartă.</p>
     <ul class="status-list">
       <li><span class="dot dot-ok"></span> <strong>Ana</strong> —
         <span id="status-ana">acasă</span>
@@ -111,6 +115,9 @@
           22:00</span></li>
       <li><span class="dot dot-ok"></span> Senzorii apartamentului:
         3/3 conectați</li>
+      <li><span class="dot dot-ok"></span> <strong>Raza de
+        detecție</strong>: doar în apartament (~40 m). Cine a ieșit
+        <strong>nu e detectat</strong> în afara blocului.</li>
       <li><span class="dot dot-ok"></span> Nicio alertă
         <span class="muted small">verificat acum 2 min</span></li>
     </ul>
@@ -241,5 +248,5 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js?v=0.4.1" defer></script>
+<script src="/static/js/app.js?v=0.4.2" defer></script>
 {% endblock %}
