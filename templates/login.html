@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Conectare · d2b BeyondSight{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <div class="login-card">
+    <img src="/icons/icon-192.png" alt="logo" class="login-logo">
+    <h1>d2b <strong>BeyondSight</strong></h1>
+    <p class="muted">Platformă demo de localizare și senzori</p>
+
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/login" class="form">
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="username"
+          placeholder="nume@exemplu.ro" autofocus>
+      </label>
+      <label class="field">
+        <span>Parolă</span>
+        <input type="password" name="password" required
+          autocomplete="current-password" placeholder="••••••••">
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Conectare</button>
+    </form>
+
+    <p class="muted small">Conturile sunt create de administrator.
+      Aplicația se poate instala pe telefon din meniul browserului.</p>
+  </div>
+</div>
+{% endblock %}

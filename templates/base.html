@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1,
+    viewport-fit=cover">
+  <meta name="theme-color" content="#0B1220">
+  <title>{% block title %}d2b BeyondSight{% endblock %}</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/icons/icon-192.png" alt="logo" class="brand-logo">
+      <span class="brand-name">d2b <strong>BeyondSight</strong></span>
+      <span class="badge badge-demo">DEMO</span>
+    </a>
+    {% if user %}
+    <nav class="nav">
+      <a href="/" class="nav-link">Hartă</a>
+      {% if user.role == 'admin' %}
+      <a href="/users" class="nav-link">Utilizatori</a>
+      {% endif %}
+      <a href="/profile" class="nav-link">{{ user.email }}</a>
+      <span class="badge badge-{{ user.role }}">{{ user.role }}</span>
+      <form method="POST" action="/logout" class="inline-form">
+        <button class="btn btn-ghost" type="submit">Ieșire</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    d2b BeyondSight · MVP demo · v{{ version }} · GPS local, date demo
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

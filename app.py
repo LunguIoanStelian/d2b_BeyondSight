@@ -1,0 +1,360 @@
+"""d2b BeyondSight - MVP demo (Flask + SQLite + PWA).
+
+Ruleaza local: python3 app.py (port 5000).
+In docker: gunicorn -w 2 -b 0.0.0.0:5000 app:app
+"""
+import os
+import sqlite3
+import time
+from datetime import datetime, timezone
+
+from flask import (Flask, abort, flash, jsonify, redirect, render_template,
+                   request, session, url_for)
+from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import check_password_hash, generate_password_hash
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "app.db"))
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@demo.ro")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "ChangeMe123!")
+SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
+
+app = Flask(__name__)
+app.secret_key = SECRET_KEY
+# in spatele Traefik/Cloudflare: proto/host reali provin din headers
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
+    "SESSION_SECURE", "0") == "1"
+
+VERSION = "0.1.0-demo"
+
+
+def db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with db() as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'user'
+                    CHECK (role IN ('admin','user')),
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS gps_points (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                lat REAL NOT NULL,
+                lng REAL NOT NULL,
+                accuracy REAL,
+                device TEXT,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            );
+            """
+        )
+        row = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()
+        if row["n"] == 0:
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(
+                "INSERT INTO users (email, password_hash, role, created_at)"
+                " VALUES (?,?,?,?)",
+                (ADMIN_EMAIL.lower(), generate_password_hash(ADMIN_PASSWORD),
+                 "admin", now))
+    os.chmod(DB_PATH, 0o600)
+
+
+def current_user():
+    uid = session.get("uid")
+    if not uid:
+        return None
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    return dict(row) if row else None
+
+
+def login_required(fn):
+    from functools import wraps
+
+    @wraps(fn)
+    def wrapper(*a, **kw):
+        if not session.get("uid"):
+            if request.path.startswith("/api/"):
+                return jsonify(ok=False, error="neautentificat"), 401
+            return redirect(url_for("login", next=request.path))
+        return fn(*a, **kw)
+
+    return wrapper
+
+
+def admin_required(fn):
+    from functools import wraps
+
+    @wraps(fn)
+    def wrapper(*a, **kw):
+        user = current_user()
+        if not user:
+            if request.path.startswith("/api/"):
+                return jsonify(ok=False, error="neautentificat"), 401
+            return redirect(url_for("login"))
+        if user["role"] != "admin":
+            if request.path.startswith("/api/"):
+                return jsonify(ok=False, error="admin obligatoriu"), 403
+            abort(403)
+        return fn(*a, **kw)
+
+    return wrapper
+
+
+@app.after_request
+def security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
+    if request.path.startswith("/static/"):
+        resp.headers.setdefault("Cache-Control", "public, max-age=3600")
+    return resp
+
+
+@app.route("/healthz")
+def healthz():
+    # GET + HEAD (monitoring-ul trimite HEAD)
+    return jsonify(ok=True, status="ok", version=VERSION)
+
+
+@app.route("/")
+@login_required
+def index():
+    user = current_user()
+    with db() as conn:
+        n_users = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
+        pts = conn.execute(
+            "SELECT g.*, u.email FROM gps_points g "
+            "LEFT JOIN users u ON u.id=g.user_id "
+            "ORDER BY g.id DESC LIMIT 20").fetchall()
+        n_pts = conn.execute("SELECT COUNT(*) AS n FROM "
+                             "gps_points").fetchone()["n"]
+    return render_template("dashboard.html", user=user, n_users=n_users,
+                           points=[dict(p) for p in pts], n_points=n_pts,
+                           version=VERSION)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
+        with db() as conn:
+            row = conn.execute("SELECT * FROM users WHERE email=?",
+                               (email,)).fetchone()
+        if row and check_password_hash(row["password_hash"], password):
+            session.clear()
+            session["uid"] = row["id"]
+            session.permanent = True
+            nxt = request.args.get("next") or "/"
+            if not nxt.startswith("/"):
+                nxt = "/"
+            return redirect(nxt)
+        error = "Email sau parolă incorecte."
+    return render_template("login.html", error=error, version=VERSION)
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    user = current_user()
+    msg = err = None
+    if request.method == "POST":
+        cur = request.form.get("current_password") or ""
+        new = request.form.get("new_password") or ""
+        with db() as conn:
+            row = conn.execute("SELECT * FROM users WHERE id=?",
+                               (user["id"],)).fetchone()
+        if not check_password_hash(row["password_hash"], cur):
+            err = "Parola curentă nu se potrivește."
+        elif len(new) < 8:
+            err = "Parola nouă trebuie să aibă minim 8 caractere."
+        else:
+            with db() as conn:
+                conn.execute("UPDATE users SET password_hash=? WHERE id=?",
+                             (generate_password_hash(new), user["id"]))
+            msg = "Parola a fost schimbată."
+    return render_template("profile.html", user=user, msg=msg, err=err,
+                           version=VERSION)
+
+
+@app.route("/users", methods=["GET"])
+@admin_required
+def users_page():
+    user = current_user()
+    with db() as conn:
+        rows = conn.execute("SELECT id, email, role, created_at FROM users "
+                            "ORDER BY id").fetchall()
+    return render_template("users.html", user=user, users=[dict(r) for r in rows],
+                           version=VERSION)
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def api_login():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE email=?",
+                           (email,)).fetchone()
+    if not row or not check_password_hash(row["password_hash"], password):
+        return jsonify(ok=False, error="Email sau parolă incorecte."), 401
+    session.clear()
+    session["uid"] = row["id"]
+    session.permanent = True
+    return jsonify(ok=True, user={"id": row["id"], "email": row["email"],
+                                  "role": row["role"]})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def api_logout():
+    session.clear()
+    return jsonify(ok=True)
+
+
+@app.route("/api/me")
+@login_required
+def api_me():
+    user = current_user()
+    return jsonify(ok=True, user={"id": user["id"], "email": user["email"],
+                                  "role": user["role"],
+                                  "created_at": user["created_at"]})
+
+
+@app.route("/api/users", methods=["GET", "POST"])
+@admin_required
+def api_users():
+    with db() as conn:
+        if request.method == "GET":
+            rows = conn.execute(
+                "SELECT id, email, role, created_at FROM users ORDER BY id"
+            ).fetchall()
+            return jsonify(ok=True, users=[dict(r) for r in rows])
+        data = request.get_json(silent=True) or {}
+        email = (data.get("email") or "").strip().lower()
+        password = data.get("password") or ""
+        role = data.get("role") or "user"
+        if not email or "@" not in email:
+            return jsonify(ok=False, error="Email invalid."), 400
+        if len(password) < 8:
+            return jsonify(ok=False,
+                           error="Parola trebuie să aibă minim 8 caractere."), 400
+        if role not in ("admin", "user"):
+            return jsonify(ok=False, error="Rol invalid."), 400
+        try:
+            cur = conn.execute(
+                "INSERT INTO users (email, password_hash, role, created_at)"
+                " VALUES (?,?,?,?)",
+                (email, generate_password_hash(password), role,
+                 datetime.now(timezone.utc).isoformat()))
+        except sqlite3.IntegrityError:
+            return jsonify(ok=False, error="Email deja înregistrat."), 409
+        return jsonify(ok=True,
+                       user={"id": cur.lastrowid, "email": email,
+                             "role": role}), 201
+
+
+@app.route("/api/users/<int:uid>", methods=["DELETE"])
+@admin_required
+def api_user_delete(uid):
+    me = current_user()
+    if uid == me["id"]:
+        return jsonify(ok=False,
+                       error="Nu îți poți șterge propriul cont."), 400
+    with db() as conn:
+        row = conn.execute("SELECT id FROM users WHERE id=?", (uid,)).fetchone()
+        if not row:
+            return jsonify(ok=False, error="User inexistent."), 404
+        conn.execute("DELETE FROM users WHERE id=?", (uid,))
+        conn.execute("DELETE FROM gps_points WHERE user_id=?", (uid,))
+    return jsonify(ok=True)
+
+
+@app.route("/api/gps", methods=["GET", "POST"])
+@login_required
+def api_gps():
+    user = current_user()
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        try:
+            lat = float(data.get("lat"))
+            lng = float(data.get("lng"))
+        except (TypeError, ValueError):
+            return jsonify(ok=False, error="lat/lng obligatorii (numere)."), 400
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+            return jsonify(ok=False, error="Coordonate in afara limitelor."), 400
+        accuracy = data.get("accuracy")
+        try:
+            accuracy = float(accuracy) if accuracy is not None else None
+        except (TypeError, ValueError):
+            accuracy = None
+        device = str(data.get("device") or "web")[:80]
+        with db() as conn:
+            cur = conn.execute(
+                "INSERT INTO gps_points (user_id, lat, lng, accuracy, device,"
+                " created_at) VALUES (?,?,?,?,?,?)",
+                (user["id"], lat, lng, accuracy, device,
+                 datetime.now(timezone.utc).isoformat()))
+        return jsonify(ok=True,
+                       point={"id": cur.lastrowid, "lat": lat, "lng": lng}), 201
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT g.*, u.email FROM gps_points g "
+            "LEFT JOIN users u ON u.id=g.user_id "
+            "ORDER BY g.id DESC LIMIT 100").fetchall()
+    return jsonify(ok=True, points=[dict(r) for r in rows])
+
+
+@app.route("/api/gps/public")
+@login_required
+def api_gps_public():
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT lat, lng, accuracy, device, created_at "
+            "FROM gps_points ORDER BY id DESC LIMIT 50").fetchall()
+    return jsonify(ok=True, points=[dict(r) for r in rows])
+
+
+@app.route("/manifest.json")
+def manifest():
+    return app.send_static_file("manifest.json")
+
+
+@app.route("/sw.js")
+def sw():
+    resp = app.send_static_file("sw.js")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+# PWA icons
+@app.route("/icons/<path:name>")
+def icons(name):
+    return app.send_static_file(os.path.join("icons", name))
+
+
+init_db()
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)),
+            debug=False)

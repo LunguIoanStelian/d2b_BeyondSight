@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Hartă · d2b BeyondSight{% endblock %}
+{% block head %}
+<link rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Hartă &amp; localizare</h1>
+  <p class="muted">Permisiunea de GPS se cere de la dispozitivul vostru
+    (laptop, PC sau telefon). Modul demo simulează dispozitive.</p>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi"><span class="kpi-num" id="kpi-users">{{ n_users }}</span>
+    <span class="kpi-label">Utilizatori</span></div>
+  <div class="kpi"><span class="kpi-num" id="kpi-points">{{ n_points }}</span>
+    <span class="kpi-label">Puncte GPS</span></div>
+  <div class="kpi"><span class="kpi-num">3</span>
+    <span class="kpi-label">Dispozitive demo</span></div>
+  <div class="kpi"><span class="kpi-num kpi-live">LIVE</span>
+    <span class="kpi-label">Streaming demo</span></div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2><span class="pulse-dot"></span> Hartă în timp real</h2>
+    <div class="actions">
+      <span class="badge" id="geo-badge">localizare: cerută</span>
+      <button class="btn btn-primary" id="gps-btn">Activați localizarea</button>
+      <button class="btn btn-ghost" id="install-btn2" hidden>Instalați
+        aplicația</button>
+    </div>
+  </div>
+  <div id="map" role="application" aria-label="harta demo"></div>
+  <p class="muted small" id="geo-status">Permisiunea de geolocalizare nu a
+    fost cerută încă. butonul de mai sus o cere browserului.</p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Istoric puncte GPS</h2>
+    <span class="muted small">ultimele 20</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Când</th><th>Lat</th><th>Lng</th><th>Acuratețe</th>
+          <th>Dispozitiv</th><th>Cont</th></tr>
+      </thead>
+      <tbody id="points-body">
+        {% for p in points %}
+        <tr>
+          <td class="muted">{{ p.created_at[:19].replace('T',' ') }}</td>
+          <td class="mono">{{ '%.5f'|format(p.lat) }}</td>
+          <td class="mono">{{ '%.5f'|format(p.lng) }}</td>
+          <td class="mono">{{ ('%.0f m'|format(p.accuracy)) if p.accuracy
+            else '-' }}</td>
+          <td>{{ p.device or '-' }}</td>
+          <td class="muted">{{ p.email or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""></script>
+<script src="/static/js/app.js" defer></script>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Utilizatori · d2b BeyondSight{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Utilizatori</h1>
+  <p class="muted">{{ users|length }} conturi înregistrate</p>
+</div>
+
+{% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Conturi existente</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Email</th><th>Rol</th><th>Creat</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="mono">{{ u.email }}</td>
+            <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+            <td class="muted">{{ u.created_at[:10] }}</td>
+            <td class="right">
+              {% if u.id != user.id %}
+              <button class="btn btn-danger btn-sm"
+                data-del="{{ u.id }}">Șterge</button>
+              {% else %}
+              <span class="muted small">tu</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Utilizator nou</h2>
+    <form id="user-form" class="form">
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" required placeholder="nume@exemplu.ro">
+      </label>
+      <label class="field">
+        <span>Parolă (minim 8 caractere)</span>
+        <input type="password" name="password" required minlength="8"
+          placeholder="••••••••">
+      </label>
+      <label class="field">
+        <span>Rol</span>
+        <select name="role">
+          <option value="user">User normal</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Creează</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/users.js" defer></script>
+{% endblock %}

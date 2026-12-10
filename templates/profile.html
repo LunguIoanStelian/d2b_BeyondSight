@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Profil · d2b BeyondSight{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Profil</h1>
+  <p class="muted">Cont: <span class="mono">{{ user.email }}</span>
+    · rol <span class="badge badge-{{ user.role }}">{{ user.role }}</span></p>
+</div>
+
+{% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+
+<section class="card card-narrow">
+  <h2>Schimbare parolă</h2>
+  <form method="POST" action="/profile" class="form">
+    <label class="field">
+      <span>Parolă curentă</span>
+      <input type="password" name="current_password" required
+        autocomplete="current-password">
+    </label>
+    <label class="field">
+      <span>Parolă nouă (minim 8 caractere)</span>
+      <input type="password" name="new_password" required minlength="8"
+        autocomplete="new-password">
+    </label>
+    <button class="btn btn-primary" type="submit">Salvează</button>
+  </form>
+</section>
+
+<section class="card card-narrow">
+  <h2>Instalare pe telefon</h2>
+  <p class="muted">Pe Android, în Chrome: meniul <strong>⋮</strong> →
+    <strong>Adăugați la ecranul principal</strong>, sau butonul
+    <strong>Instalați aplicația</strong> din pagina Hartă.</p>
+  <button class="btn btn-primary" id="install-btn" hidden>Instalați
+    aplicația</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/app.js" defer></script>
+{% endblock %}
