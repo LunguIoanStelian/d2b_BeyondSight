@@ -538,3 +538,12 @@ tr.is-stress-row { background: var(--warn-bg); }
   .now-grid .activity { flex: 1; height: auto; min-height: 64px;
     max-height: 170px; }
 }
+
+/* istoric puls (v0.5.2) */
+.hist-table td, .hist-table th { white-space: nowrap; }
+.hist-table td:nth-child(4), .hist-table td:nth-child(6) { white-space: normal; }
+.hist-table tbody tr:hover { background: rgba(0, 0, 0, .03); }
+.hist-table tr.is-now td { font-weight: 600; }
+.now-tag { display: inline-block; margin-left: 6px; padding: 1px 7px;
+  border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: var(--ok-bg, #e3f4ee); color: var(--ok, #1f7a5a); }

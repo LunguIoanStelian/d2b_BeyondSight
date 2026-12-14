@@ -75,8 +75,10 @@
         inside: false, stress: false };
     }
     if (anaStress(h)) {
-      return { s: "se uită la știrile de seară", inside: true,
-        stress: true };
+      var lbl = h < 12 ? "se uită la știrile de dimineață"
+        : (h < 17 ? "se uită la jurnalul de prânz"
+          : "se uită la știrile de seară");
+      return { s: lbl, inside: true, stress: true };
     }
     return { s: "acasă", inside: true, stress: false };
   }
@@ -113,7 +115,7 @@
         el.textContent = "nu e detectată — " + an.s;
         el.className = "badge badge-warn";
       } else if (an.stress) {
-        el.textContent = "detectată — se uită la știrile de seară";
+        el.textContent = "detectată — " + anaState(hourFloat()).s;
         el.className = "badge badge-warn";
       } else {
         el.textContent = "detectată în apartament";

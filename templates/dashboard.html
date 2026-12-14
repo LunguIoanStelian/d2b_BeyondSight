@@ -162,22 +162,23 @@
     <h2>🕘 Istoric puls · ultimele 12 ore</h2>
     <span class="muted small">oră cu oră · valori demonstrative</span>
   </div>
-  <p class="card-sub">Rândurile evidențiate = știrile de seară, când
-    pulsul Anei crește ușor. „—” = persoana nu era în apartament.</p>
+  <p class="card-sub">Citite de senzori în fiecare oră. Rândurile
+    evidențiate = știrile (dimineața, la prânz, seara), când pulsul Anei
+    crește ușor. „—” = persoana nu era în apartament.</p>
   <div class="table-wrap">
-    <table>
+    <table class="hist-table">
       <thead>
-        <tr><th>Ora</th><th>Ana</th><th>Stare Ana</th><th>Ioana</th>
-          <th>Stare Ioana</th></tr>
+        <tr><th>Ora</th><th>Ana · puls</th><th>Resp.</th><th>Stare Ana</th>
+          <th>Ioana · puls</th><th>Stare Ioana</th></tr>
       </thead>
       <tbody id="pulse-body">
         {% for h in pulse_hist %}
-        {% set stress = h.ana_bpm and h.ana_bpm >= 78 %}
-        <tr class="{{ 'is-stress-row' if stress else '' }}">
-          <td class="mono">{{ h.local }}</td>
-          <td class="mono">{{ h.ana_bpm if h.ana_bpm else '—' }}</td>
-          <td class="{{ 'is-stress' if stress else '' }}">{{ h.ana_state }}</td>
-          <td class="mono">{{ h.ioana_bpm if h.ioana_bpm else '—' }}</td>
+        <tr class="{{ 'is-stress-row' if h.stress else '' }}{{ ' is-now' if loop.first else '' }}">
+          <td class="mono">{{ h.local }}{% if loop.first %} <span class="now-tag">acum</span>{% endif %}</td>
+          <td class="mono">{% if h.ana_bpm %}<strong>{{ h.ana_bpm }}</strong> <small class="muted">bpm</small>{% else %}—{% endif %}</td>
+          <td class="mono">{% if h.ana_br %}{{ h.ana_br }}<small class="muted">/min</small>{% else %}—{% endif %}</td>
+          <td class="{{ 'is-stress' if h.stress else '' }}">{{ h.ana_state }}</td>
+          <td class="mono">{% if h.ioana_bpm %}<strong>{{ h.ioana_bpm }}</strong> <small class="muted">bpm</small>{% else %}—{% endif %}</td>
           <td>{{ h.ioana_state }}</td>
         </tr>
         {% endfor %}
@@ -278,5 +279,5 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
   crossorigin=""></script>
-<script src="/static/js/app.js?v=0.5.1" defer></script>
+<script src="/static/js/app.js?v=0.5.2" defer></script>
 {% endblock %}

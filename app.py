@@ -44,7 +44,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 
 
 def db():
@@ -85,56 +85,9 @@ def init_db():
             );
             """
         )
-        # seed ISTORIC PULS: 12 ore in urma, ora de ora, DUPA PROGRAM
-        if conn.execute("SELECT COUNT(*) AS n FROM pulse_history"
-                        ).fetchone()["n"] == 0:
-            def _ana_slot(h):
-                if h >= 22.5 or h < 7:
-                    return ("somn", random.randint(54, 59))
-                if 10.5 <= h < 11:
-                    return ("plimbare scurtă (în afara razei)", None)
-                if (7.75 <= h < 8.25) or (13 <= h < 14) \
-                        or (19 <= h < 22):
-                    # seara, la televizor: pulsul urca (78-93)
-                    return ("știrile de seară",
-                            random.randint(78, 93))
-                return ("acasă", random.randint(59, 66))
-
-            def _ioana_slot(h, weekday):
-                wfh = (weekday == 2)      # miercurea: lucreaza de acasa
-                if h >= 22 or h < 7.5:
-                    return ("somn", random.randint(54, 60))
-                if wfh:
-                    if h < 8.75:
-                        return ("pregătire (WFH)", random.randint(64, 70))
-                    if h < 17:
-                        return ("lucrează de acasă", random.randint(64, 74))
-                    if h < 18.25:
-                        return ("program terminat acasă",
-                                random.randint(64, 72))
-                    return ("acasă", random.randint(63, 72))
-                if h < 8.75:
-                    return ("în drum spre serviciu", None)
-                if h < 17:
-                    return ("la serviciu 09:00-17:00", None)
-                if h < 18.25:
-                    return ("în drum spre casă", None)
-                return ("acasă", random.randint(63, 76))
-
-            now_loc = datetime.now(TZ_LOCAL)
-            hist_rows = []
-            for k in range(12):
-                slot = now_loc - timedelta(hours=k)
-                hh = slot.hour + slot.minute / 60
-                a_st, a_bp = _ana_slot(hh)
-                i_st, i_bp = _ioana_slot(hh, slot.weekday())
-                hist_rows.append((
-                    slot.astimezone(timezone.utc).isoformat(),
-                    a_bp, a_st, i_bp, i_st))
-            conn.executemany(
-                "INSERT INTO pulse_history (ts, ana_bpm, ana_state,"
-                " ioana_bpm, ioana_state) VALUES (?,?,?,?,?)", hist_rows)
-
+        # ISTORIC PULS: nu se mai seed-uieste in DB (2 workeri gunicorn
+        # inserau de doua ori, iar orele ramaneau inghetate la deploy).
+        # Se calculeaza la cerere: pulse_history_rows().
         # Istoric check-in DEMO: in jurul blocului Aleea Rasinari 4,
         # Cluj (46.7613443, 23.6152365 = 'apartaments' in OSM).
         # FARA seed de random -> fiecare pornire/ redeploy produce date
@@ -200,6 +153,78 @@ def init_db():
                      "user",
                      datetime.now(timezone.utc).isoformat()))
     os.chmod(DB_PATH, 0o600)
+
+
+def _ana_slot(h, rng):
+    """Ana, 72 ani, pensionara: (stare, puls, respiratie)."""
+    if h >= 22.5 or h < 6.75:
+        return ("somn", rng.randint(53, 58), rng.randint(12, 14))
+    if h < 7.75:
+        return ("s-a trezit · bucătărie", rng.randint(62, 68),
+                rng.randint(14, 16))
+    if h < 8.25:
+        return ("știrile de dimineață", rng.randint(76, 84),
+                rng.randint(16, 18))
+    if 10.5 <= h < 11:
+        return ("plimbare scurtă (în afara razei)", None, None)
+    if 13 <= h < 14:
+        return ("jurnalul de prânz", rng.randint(76, 86),
+                rng.randint(16, 19))
+    if 14.5 <= h < 16:
+        return ("odihnă după-amiază", rng.randint(56, 61),
+                rng.randint(12, 14))
+    if 19 <= h < 22:
+        return ("știrile de seară", rng.randint(78, 90),
+                rng.randint(17, 20))
+    if 12 <= h < 13 or 18 <= h < 19:
+        return ("acasă · bucătărie", rng.randint(63, 69),
+                rng.randint(15, 17))
+    return ("acasă · living", rng.randint(59, 66), rng.randint(14, 16))
+
+
+def _ioana_slot(h, weekday, rng):
+    """Ioana, 40 ani, fiica: (stare, puls)."""
+    if h >= 22.5 or h < 7:
+        return ("somn", rng.randint(54, 60))
+    if weekday == 2:                     # miercurea lucreaza de acasa
+        if h < 9:
+            return ("acasă · se pregătește", rng.randint(66, 74))
+        if h < 17:
+            return ("lucrează de acasă", rng.randint(64, 74))
+        return ("acasă", rng.randint(63, 72))
+    if weekday >= 5:                     # weekend
+        if 11 <= h < 13:
+            return ("cumpărături (în afara razei)", None)
+        return ("acasă", rng.randint(62, 72))
+    if h < 8.5:
+        return ("acasă · se pregătește", rng.randint(66, 76))
+    if h < 9:
+        return ("în drum spre serviciu", None)
+    if h < 17:
+        return ("la serviciu 09:00–17:00", None)
+    if h < 17.75:
+        return ("în drum spre casă", None)
+    return ("acasă", rng.randint(63, 74))
+
+
+def pulse_history_rows(now_loc=None, hours=12):
+    """Ultimele `hours` ore, ora de ora (hh:00), cea mai noua prima.
+    Valorile sunt deterministe pe (data, ora): la refresh nu se schimba,
+    iar tabelul avanseaza singur cu ceasul (fara DB, fara duplicate)."""
+    now_loc = now_loc or datetime.now(TZ_LOCAL)
+    top = now_loc.replace(minute=0, second=0, microsecond=0)
+    rows = []
+    for k in range(hours):
+        slot = top - timedelta(hours=k)
+        rng = random.Random(slot.strftime("%Y-%m-%d-%H"))
+        hh = slot.hour + 0.5             # mijlocul orei
+        a_st, a_bp, a_br = _ana_slot(hh, rng)
+        i_st, i_bp = _ioana_slot(hh, slot.weekday(), rng)
+        rows.append({"local": slot.strftime("%H:00"), "ana_bpm": a_bp,
+                     "ana_br": a_br, "ana_state": a_st, "ioana_bpm": i_bp,
+                     "ioana_state": i_st,
+                     "stress": bool(a_bp and a_bp >= 76)})
+    return rows
 
 
 def current_user():
@@ -279,16 +304,9 @@ def index():
         } for _p in pts]
         n_pts = conn.execute("SELECT COUNT(*) AS n FROM "
                              "gps_points").fetchone()["n"]
-        # ISTORIC PULS: ora locala, cele mai noi primele (in blocul with!)
-        hist = [dict(_h) | {
-            "local": datetime.fromisoformat(_h["ts"])
-            .astimezone(TZ_LOCAL).strftime("%H:%M")
-        } for _h in conn.execute(
-            "SELECT ts, ana_bpm, ana_state, ioana_bpm, ioana_state"
-            " FROM pulse_history ORDER BY ts DESC LIMIT 13").fetchall()]
     return render_template("dashboard.html", user=user, n_users=n_users,
                            points=[dict(p) for p in pts], n_points=n_pts,
-                           pulse_hist=hist, version=VERSION)
+                           pulse_hist=pulse_history_rows(), version=VERSION)
 
 
 @app.route("/login", methods=["GET", "POST"])
