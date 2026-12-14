@@ -104,6 +104,11 @@
         : "plecată";
       el.className = "badge " + (io.inside ? "badge-ok" : "badge-warn");
     }
+    // Ioana apare DOAR cand e acasa (fara "plecata"): randul se ascunde
+    var rowI = $("bpm-ioana") && $("bpm-ioana").closest(".person-row");
+    if (rowI) rowI.hidden = !io.inside;
+    var liI = $("status-ioana2") && $("status-ioana2").closest("li");
+    if (liI) liI.hidden = !io.inside;
     if ((el = $("status-ioana2"))) {
       el.textContent = io.inside
         ? (io.s.indexOf("lucrează de acasă") === 0
