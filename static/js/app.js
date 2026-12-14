@@ -101,14 +101,14 @@
       el.textContent = io.inside
         ? (io.s.indexOf("lucrează de acasă") === 0 ? "lucrează de acasă"
           : io.s === "somn" ? "doarme" : "acasă")
-        : (io.s.indexOf("serviciu") > -1 ? "la serviciu" : "pe drum");
+        : "plecată";
       el.className = "badge " + (io.inside ? "badge-ok" : "badge-warn");
     }
     if ((el = $("status-ioana2"))) {
       el.textContent = io.inside
         ? (io.s.indexOf("lucrează de acasă") === 0
           ? "acasă, lucrează de acasă" : io.s === "somn" ? "doarme" : "acasă")
-        : "plecată · " + io.s.replace(/\s*\(.*\)$/, "");
+        : "plecată";
     }
     if ((el = $("status-ana"))) {
       if (!an.inside) {
