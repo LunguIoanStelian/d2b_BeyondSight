@@ -210,6 +210,7 @@
   function tickBpm() {
     var ea = $("bpm-ana");
     if (!ea) return;
+    if (window.BS_LIVE) return;   // date reale de la senzori (sensor.js)
     var h = hourFloat();
     var io = ioanaState(h);
     var an = anaState(h);
@@ -449,6 +450,7 @@
   function refreshHero() {
     var t = $("hero-title");
     if (!t) return;
+    if (window.BS_LIVE) return;   // date reale de la senzori (sensor.js)
     var h = hourFloat();
     var an = anaState(h);
     var chip = $("hero-chip"), sub = $("hero-sub");

@@ -3,6 +3,8 @@
 Ruleaza local: python3 app.py (port 5000).
 In docker: gunicorn -w 2 -b 0.0.0.0:5000 app:app
 """
+import hmac
+import json
 import os
 import random
 import sqlite3
@@ -44,7 +46,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get(
     "SESSION_SECURE", "0") == "1"
 
-VERSION = "0.5.1"
+VERSION = "0.6.0"
 
 
 def db():
@@ -495,6 +497,76 @@ def api_gps_public():
             "SELECT lat, lng, accuracy, device, created_at "
             "FROM gps_points ORDER BY id DESC LIMIT 50").fetchall()
     return jsonify(ok=True, points=[dict(r) for r in rows])
+
+
+# ---------------------------------------------------------------- senzori
+# Legatura cu sistemul BeyondSight (ESP32-C6): scriptul
+# BeyondSight/scripts/bridge_to_d2b.py trimite starea live aici.
+# Autentificare: header X-Sensor-Token == env SENSOR_TOKEN (fara token setat,
+# ingestia e OPRITA - nu primim date de la oricine).
+SENSOR_TOKEN = os.environ.get("SENSOR_TOKEN", "")
+SENSOR_FRESH_S = int(os.environ.get("SENSOR_FRESH_S", "60"))
+_SENSOR_KEYS = ("presence", "motion", "breathing_bpm", "breathing_status",
+                "pulse_bpm", "pulse_status", "zone", "nodes_alive",
+                "nodes_total", "links", "source", "note")
+
+
+def _sensor_table(conn):
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS sensor_state ("
+        " id INTEGER PRIMARY KEY CHECK (id = 1),"
+        " payload TEXT NOT NULL, received_at TEXT NOT NULL)")
+
+
+@app.route("/api/sensor", methods=["POST"])
+def api_sensor_ingest():
+    if not SENSOR_TOKEN:
+        return jsonify(ok=False, error="ingestie oprita (SENSOR_TOKEN lipsa)"), 503
+    tok = request.headers.get("X-Sensor-Token", "")
+    if not hmac.compare_digest(tok, SENSOR_TOKEN):
+        return jsonify(ok=False, error="token invalid"), 401
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(ok=False, error="JSON obiect obligatoriu"), 400
+    clean = {k: data.get(k) for k in _SENSOR_KEYS if k in data}
+    if clean.get("presence") not in ("empty", "present", "unknown", None):
+        return jsonify(ok=False, error="presence: empty|present|unknown"), 400
+    for k in ("breathing_bpm", "pulse_bpm"):
+        v = clean.get(k)
+        if v is not None:
+            try:
+                v = float(v)
+            except (TypeError, ValueError):
+                return jsonify(ok=False, error=k + " numeric"), 400
+            clean[k] = round(v, 1) if 0 < v < 250 else None
+    for k in ("zone", "source", "note", "breathing_status", "pulse_status",
+              "motion"):
+        if clean.get(k) is not None:
+            clean[k] = str(clean[k])[:80]
+    now = datetime.now(timezone.utc).isoformat()
+    with db() as conn:
+        _sensor_table(conn)
+        conn.execute(
+            "INSERT INTO sensor_state (id, payload, received_at) VALUES (1,?,?)"
+            " ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,"
+            " received_at=excluded.received_at", (json.dumps(clean), now))
+    return jsonify(ok=True, received_at=now)
+
+
+@app.route("/api/sensor/state")
+@login_required
+def api_sensor_state():
+    with db() as conn:
+        _sensor_table(conn)
+        row = conn.execute("SELECT payload, received_at FROM sensor_state"
+                           " WHERE id=1").fetchone()
+    if not row:
+        return jsonify(ok=True, live=False, reason="nicio data de la senzori")
+    age = (datetime.now(timezone.utc)
+           - datetime.fromisoformat(row["received_at"])).total_seconds()
+    return jsonify(ok=True, live=age <= SENSOR_FRESH_S, age_s=round(age, 1),
+                   state=json.loads(row["payload"]),
+                   received_at=row["received_at"])
 
 
 @app.route("/manifest.json")
