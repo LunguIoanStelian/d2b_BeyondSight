@@ -348,7 +348,7 @@
     markers.home = L.marker(HOME, { icon: chip("#1b5c6e", "🏢 " + HOUSE_LABEL) })
       .addTo(map)
       .bindPopup("<b>" + HOUSE_LABEL + "</b><br>Aleea Rășinari nr. 4,"
-        + " Cluj-Napoca<br>4 senzori conectați (demo)");
+        + " Cluj-Napoca<br>4 senzori conectați");
 
     // RAZA DE DETECTIE: cercul apartamentului - senzorii "vad" DOAR
     // in interior (cainele nu urmareste oameni in afara blocului)
@@ -362,7 +362,7 @@
     }).addTo(map).bindPopup(
       "<b>Raza de detecție</b><br>circa " + DETECT_RADIUS_M
       + " m = apartamentul<br>Senzorii nu detectează oamenii "
-      + "în afara blocului (demo)");
+      + "în afara blocului");
 
     // Ana - se plimba doar putin, langa bloc (random, alta la fiecare
     // incarcare - nu se repeta)
@@ -530,7 +530,7 @@
         if (ev) {
           var n = new Date();
           ev.textContent = pad(n.getHours()) + ":" + pad(n.getMinutes())
-            + " · Alertă demo închisă";
+            + " · Alertă închisă";
           ev.nextElementSibling.textContent = msg.replace(/\s+/g, " ");
         }
       }
