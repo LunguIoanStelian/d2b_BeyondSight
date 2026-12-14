@@ -99,7 +99,7 @@ def init_db():
             # doar cand sunt ACASA (senzorii nu vad in afara) si cu
             # raza MICĂ (apartamentul e mic):
             #  Ana (pensionara): 07:45-10:24, 11:03-16:24, 18:12-22:12
-            #    (fara plimbarea 10:30-11:00; stiri 13 si 19-22 = acasa)
+            #    (fara plimbarea 10:30-11:00; orele 13 si 19-22 = acasa)
             #  Ioana: 05:36-07:42 (inainte de plecare) +
             #    18:24-21:54 (dupa serviciu); WFH miercurea = acasa
             ANA_W = [(7.75, 10.4), (11.05, 16.4), (18.2, 22.2)]
@@ -163,18 +163,18 @@ def _ana_slot(h, rng):
         return ("s-a trezit · bucătărie", rng.randint(62, 68),
                 rng.randint(14, 16))
     if h < 8.25:
-        return ("știrile de dimineață", rng.randint(76, 84),
+        return ("dimineața · activitate ușoară", rng.randint(76, 84),
                 rng.randint(16, 18))
     if 10.5 <= h < 11:
         return ("plimbare scurtă (în afara razei)", None, None)
     if 13 <= h < 14:
-        return ("jurnalul de prânz", rng.randint(76, 86),
+        return ("prânz · activitate ușoară", rng.randint(76, 86),
                 rng.randint(16, 19))
     if 14.5 <= h < 16:
         return ("odihnă după-amiază", rng.randint(56, 61),
                 rng.randint(12, 14))
     if 19 <= h < 22:
-        return ("știrile de seară", rng.randint(78, 90),
+        return ("seara · activitate ușoară", rng.randint(78, 90),
                 rng.randint(17, 20))
     if 12 <= h < 13 or 18 <= h < 19:
         return ("acasă · bucătărie", rng.randint(63, 69),
