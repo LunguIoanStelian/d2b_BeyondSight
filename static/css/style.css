@@ -541,7 +541,6 @@ tr.is-stress-row { background: var(--warn-bg); }
 
 /* istoric puls (v0.5.2) */
 .hist-table td, .hist-table th { white-space: nowrap; }
-.hist-table td:nth-child(4), .hist-table td:nth-child(6) { white-space: normal; }
 .hist-table tbody tr:hover { background: rgba(0, 0, 0, .03); }
 .hist-table tr.is-now td { font-weight: 600; }
 .now-tag { display: inline-block; margin-left: 6px; padding: 1px 7px;

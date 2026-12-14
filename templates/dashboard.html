@@ -167,8 +167,8 @@
   <div class="table-wrap">
     <table class="hist-table">
       <thead>
-        <tr><th>Ora</th><th>Ana · puls</th><th>Resp.</th><th>Stare Ana</th>
-          <th>Ioana · puls</th><th>Stare Ioana</th></tr>
+        <tr><th>Ora</th><th>Ana · puls</th><th>Ana · resp.</th>
+          <th>Ioana · puls</th></tr>
       </thead>
       <tbody id="pulse-body">
         {% for h in pulse_hist %}
@@ -176,9 +176,7 @@
           <td class="mono">{{ h.local }}{% if loop.first %} <span class="now-tag">acum</span>{% endif %}</td>
           <td class="mono">{% if h.ana_bpm %}<strong>{{ h.ana_bpm }}</strong> <small class="muted">bpm</small>{% else %}—{% endif %}</td>
           <td class="mono">{% if h.ana_br %}{{ h.ana_br }}<small class="muted">/min</small>{% else %}—{% endif %}</td>
-          <td class="{{ 'is-stress' if h.stress else '' }}">{{ h.ana_state }}</td>
           <td class="mono">{% if h.ioana_bpm %}<strong>{{ h.ioana_bpm }}</strong> <small class="muted">bpm</small>{% else %}—{% endif %}</td>
-          <td>{{ h.ioana_state }}</td>
         </tr>
         {% endfor %}
       </tbody>
